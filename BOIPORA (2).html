@@ -1,0 +1,3126 @@
+<!DOCTYPE html>
+<html lang="en" id="htmlRoot">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1c1408" id="themeColorMeta">
+<title>BOOKREADER — Your Midnight Library</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600&family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Hind+Siliguri:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:       #1c1408;
+  --paper:     #f6f1e7;
+  --aged:      #ddd3bc;
+  --rust:      #a63d1f;
+  --gold:      #c08b2a;
+  --gold-lt:   #e8c460;
+  --muted:     #8a7d6b;
+  --green:     #2e6e2e;
+  --blue:      #1c4880;
+  --violet:    #6b3fa0;
+  --card-bg:   #fdfaf3;
+  --shadow:    rgba(90,60,20,0.12);
+  --ease:      cubic-bezier(0.4, 0, 0.2, 1);
+  --ia-orange: #d95f02;
+}
+body.dark {
+  --ink:     #ede3d0;
+  --paper:   #0d0b08;
+  --aged:    #2c2820;
+  --muted:   #9a8e7a;
+  --card-bg: #16130e;
+  --shadow:  rgba(0,0,0,0.38);
+}
+
+::-webkit-scrollbar { width: 7px; }
+::-webkit-scrollbar-track { background: var(--paper); }
+::-webkit-scrollbar-thumb { background: var(--aged); border-radius: 4px; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  min-height: 100vh;
+  transition: background 0.4s var(--ease), color 0.4s var(--ease);
+  overflow-x: hidden;
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+body.bn-mode {
+  font-family: 'Hind Siliguri', sans-serif;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.6;
+}
+
+/* Touch target enforcement */
+button, select, input, a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* === HEADER === */
+header {
+  text-align: center;
+  padding: 3rem 1rem 1.5rem;
+  position: relative; z-index: 1;
+}
+.header-ornament {
+  font-size: 1.1rem; letter-spacing: 0.4em; color: var(--gold);
+  font-family: 'Cinzel', serif; text-transform: uppercase;
+  display: block; margin-bottom: 0.6rem; opacity: 0.75;
+}
+header h1 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(2.4rem, 7vw, 4.2rem);
+  font-weight: 700; letter-spacing: 0.08em; line-height: 1;
+  background: linear-gradient(135deg, var(--rust) 0%, var(--gold) 50%, var(--rust) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; background-size: 200% auto;
+  animation: shimmer 4s linear infinite;
+}
+body.bn-mode header h1 {
+  font-family: 'Hind Siliguri', sans-serif;
+  -webkit-text-fill-color: transparent;
+}
+@keyframes shimmer { to { background-position: 200% center; } }
+.header-sub {
+  font-family: 'IM Fell English', serif; font-style: italic;
+  color: var(--muted); font-size: 1rem; margin-top: 0.5rem; letter-spacing: 0.03em;
+}
+body.bn-mode .header-sub {
+  font-family: 'Hind Siliguri', sans-serif; font-style: normal;
+}
+.rule {
+  display: flex; align-items: center; gap: 0.8rem;
+  max-width: 440px; margin: 1rem auto;
+}
+.rule::before, .rule::after {
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(to right, transparent, var(--gold), transparent);
+}
+.rule-diamond { width: 7px; height: 7px; background: var(--gold); transform: rotate(45deg); }
+
+/* Top-right controls */
+.top-controls {
+  position: fixed; top: 1rem; right: 1rem; z-index: 200;
+  display: flex; gap: 0.5rem; align-items: center;
+}
+.theme-btn, .lang-btn {
+  background: var(--card-bg); border: 1px solid var(--aged);
+  color: var(--muted); padding: 0.4rem 0.75rem;
+  border-radius: 24px; cursor: pointer;
+  font-family: 'Cormorant Garamond', serif; font-size: 0.82rem; letter-spacing: 0.03em;
+  box-shadow: 0 2px 8px var(--shadow);
+  transition: all 0.25s var(--ease);
+  min-height: 36px; min-width: 44px;
+}
+.theme-btn:hover, .lang-btn:hover { background: var(--aged); color: var(--ink); }
+.lang-btn.active { background: var(--gold); color: white; border-color: var(--gold); }
+
+/* === TABS === */
+.tabs {
+  display: flex; max-width: 500px; margin: 0 auto 1.8rem;
+  border: 1px solid var(--aged); border-radius: 4px; overflow: hidden;
+  position: relative; z-index: 1;
+}
+.tab-btn {
+  flex: 1; padding: 0.7rem 1.2rem;
+  background: none; border: none; cursor: pointer;
+  font-family: 'Cinzel', serif; font-size: 0.78rem;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted); transition: all 0.2s var(--ease);
+  min-height: 44px;
+}
+body.bn-mode .tab-btn {
+  font-family: 'Hind Siliguri', sans-serif;
+  text-transform: none; font-size: 0.9rem; letter-spacing: 0;
+}
+.tab-btn:not(:last-child) { border-right: 1px solid var(--aged); }
+.tab-btn.active { background: var(--ink); color: var(--paper); }
+.tab-count {
+  display: inline-block; margin-left: 0.35rem;
+  background: var(--rust); color: #fff;
+  font-size: 0.6rem; padding: 1px 5px; border-radius: 20px;
+  vertical-align: middle; font-family: 'Cinzel', serif;
+}
+
+/* === SEARCH === */
+.search-wrap {
+  max-width: 620px; margin: 0 auto 0.6rem;
+  padding: 0 1rem; position: relative; z-index: 1;
+}
+.search-row { display: flex; gap: 0.5rem; }
+.search-row input {
+  flex: 1; padding: 0.8rem 1.1rem;
+  border: 1.5px solid var(--aged); border-radius: 4px;
+  background: var(--card-bg);
+  font-family: 'Cormorant Garamond', serif; font-size: 16px; /* 16px prevents iOS zoom */
+  color: var(--ink); outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-shadow: inset 0 1px 3px var(--shadow);
+  min-height: 44px;
+}
+body.bn-mode .search-row input {
+  font-family: 'Hind Siliguri', sans-serif;
+}
+.search-row input::placeholder { color: var(--muted); font-style: italic; }
+.search-row input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(192,139,42,0.12); }
+.btn-search {
+  padding: 0.8rem 1.2rem; background: var(--rust); color: #fff;
+  border: none; border-radius: 4px;
+  font-family: 'Cinzel', serif; font-size: 0.8rem; letter-spacing: 0.06em;
+  cursor: pointer; transition: background 0.2s, transform 0.1s;
+  min-height: 44px; min-width: 44px;
+}
+.btn-search:hover { background: #8a3018; }
+.btn-search:active { transform: scale(0.97); }
+.btn-scan, .btn-voice {
+  padding: 0.8rem 1rem; background: var(--card-bg);
+  border: 1.5px solid var(--aged); border-radius: 4px;
+  font-size: 1.1rem; cursor: pointer; color: var(--muted);
+  transition: all 0.2s; line-height: 1;
+  min-height: 44px; min-width: 44px;
+  display: flex; align-items: center; justify-content: center;
+}
+.btn-scan:hover { border-color: var(--gold); color: var(--gold); }
+.btn-voice { font-size: 1.2rem; }
+.btn-voice:hover { border-color: var(--rust); color: var(--rust); }
+.btn-voice.listening {
+  border-color: var(--rust); color: var(--rust);
+  background: rgba(166,61,31,0.08);
+  animation: mic-pulse 1s ease-in-out infinite;
+}
+@keyframes mic-pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(166,61,31,0.3); }
+  50%      { box-shadow: 0 0 0 8px rgba(166,61,31,0); }
+}
+
+/* Search type pills */
+.search-type {
+  display: flex; gap: 0.4rem; margin-top: 0.55rem; justify-content: center;
+  flex-wrap: wrap;
+}
+.stype-btn {
+  padding: 0.3rem 0.85rem; border-radius: 20px;
+  border: 1px solid var(--aged); background: var(--card-bg);
+  font-family: 'Cormorant Garamond', serif; font-size: 0.85rem;
+  cursor: pointer; color: var(--muted); transition: all 0.15s;
+  min-height: 36px;
+}
+body.bn-mode .stype-btn { font-family: 'Hind Siliguri', sans-serif; }
+.stype-btn.active { background: var(--gold); color: white; border-color: var(--gold); }
+
+/* Filter row */
+.filter-row {
+  display: flex; flex-wrap: wrap; gap: 0.5rem;
+  align-items: center; justify-content: center;
+  margin-top: 0.55rem; font-size: 0.78rem;
+  font-family: 'Cinzel', serif; letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.filter-row label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.filter-row select,
+.filter-row input[type="number"] {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--aged); border-radius: 4px;
+  background: var(--card-bg); color: var(--ink);
+  font-family: 'Cormorant Garamond', serif; font-size: 16px;
+  outline: none; cursor: pointer; min-height: 36px;
+}
+.filter-row input[type="number"] { width: 68px; }
+.filter-sep { color: var(--aged); }
+
+/* Settings */
+.settings-toggle-wrap { text-align: center; margin-top: 0.6rem; }
+.settings-toggle-btn {
+  background: none; border: none; cursor: pointer;
+  font-family: 'Cinzel', serif; font-size: 0.7rem;
+  letter-spacing: 0.08em; color: var(--muted);
+  text-transform: uppercase; padding: 0.3rem 0.5rem;
+  text-decoration: underline dotted; transition: color 0.15s;
+  min-height: 36px;
+}
+.settings-toggle-btn:hover { color: var(--gold); }
+
+.settings-panel {
+  max-width: 620px; margin: 0.6rem auto 0;
+  background: var(--card-bg); border: 1px solid var(--aged);
+  border-radius: 6px; padding: 1.2rem 1.4rem;
+  display: none;
+}
+.settings-panel.open { display: block; }
+.settings-group { margin-bottom: 1rem; }
+.settings-group:last-child { margin-bottom: 0; }
+.settings-group > label {
+  display: block; font-family: 'Cinzel', serif; font-size: 0.65rem;
+  font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--gold); margin-bottom: 0.4rem;
+}
+.settings-group.bn-only { display: none; }
+body.bn-mode .settings-group.bn-only { display: block; }
+.settings-group.en-only { display: block; }
+body.bn-mode .settings-group.en-only { display: none; }
+.settings-row { display: flex; gap: 0.5rem; align-items: center; }
+.settings-row input,
+.settings-row select {
+  flex: 1; padding: 0.42rem 0.7rem;
+  border: 1.5px solid var(--aged); border-radius: 4px;
+  font-family: 'Cormorant Garamond', serif; font-size: 16px;
+  color: var(--ink); background: var(--paper); outline: none;
+  transition: border-color 0.2s; min-height: 36px;
+}
+.settings-row input:focus, .settings-row select:focus { border-color: var(--gold); }
+.settings-save-btn {
+  padding: 0.42rem 0.85rem; background: var(--ink); color: var(--paper);
+  border: none; border-radius: 4px;
+  font-family: 'Cinzel', serif; font-size: 0.68rem; letter-spacing: 0.05em;
+  cursor: pointer; white-space: nowrap; min-height: 36px;
+  transition: background 0.2s;
+}
+.settings-save-btn:hover { background: #3a2e1e; }
+.settings-hint {
+  margin-top: 0.3rem; font-size: 0.7rem; color: var(--muted);
+  font-family: 'IM Fell English', serif; font-style: italic; line-height: 1.5;
+}
+.saved-msg {
+  font-size: 0.68rem; color: var(--green);
+  font-family: 'Cinzel', serif; opacity: 0; transition: opacity 0.3s; white-space: nowrap;
+}
+
+/* === STATUS === */
+#status {
+  text-align: center; font-family: 'IM Fell English', serif;
+  font-style: italic; color: var(--muted);
+  margin: 1.2rem 0 0.4rem; font-size: 0.95rem;
+  min-height: 1.5rem; position: relative; z-index: 1;
+}
+.spinner {
+  display: inline-block; width: 16px; height: 16px;
+  border: 2px solid var(--aged); border-top-color: var(--gold);
+  border-radius: 50%; animation: spin 0.7s linear infinite;
+  vertical-align: middle; margin-right: 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* === DASHBOARD === */
+.dashboard {
+  max-width: 900px; margin: 0 auto 1.5rem;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 1rem; padding: 0 1rem; position: relative; z-index: 1;
+}
+.stat-card {
+  padding: 1.1rem 0.8rem; background: var(--card-bg);
+  border: 1px solid var(--aged); border-radius: 6px;
+  text-align: center; box-shadow: 0 2px 10px var(--shadow);
+  transition: transform 0.2s var(--ease);
+}
+.stat-card:hover { transform: translateY(-2px); }
+.stat-val {
+  font-family: 'Cinzel', serif; font-size: 2rem; font-weight: 700;
+  color: var(--rust); line-height: 1;
+}
+.stat-label {
+  font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--muted); margin-top: 0.3rem; font-family: 'Cinzel', serif;
+}
+
+/* === LIST FILTERS === */
+.list-filters {
+  display: flex; justify-content: center; gap: 0.5rem;
+  margin-bottom: 1.2rem; flex-wrap: wrap; position: relative; z-index: 1;
+}
+.filter-pill {
+  padding: 0.4rem 1rem; border-radius: 20px;
+  border: 1px solid var(--aged); background: var(--card-bg);
+  font-family: 'Cormorant Garamond', serif; font-size: 0.82rem;
+  cursor: pointer; color: var(--muted); transition: all 0.15s;
+  letter-spacing: 0.02em; min-height: 36px;
+}
+.filter-pill.active { background: var(--rust); color: white; border-color: var(--rust); }
+
+/* Export bar */
+.export-bar {
+  max-width: 900px; margin: 0 auto 1rem;
+  display: flex; gap: 0.5rem; justify-content: flex-end;
+  padding: 0 1rem; flex-wrap: wrap; position: relative; z-index: 1;
+}
+.btn-small {
+  padding: 0.38rem 0.75rem; font-size: 0.7rem; border-radius: 4px;
+  cursor: pointer; border: 1px solid var(--aged);
+  background: var(--card-bg); color: var(--muted);
+  font-family: 'Cormorant Garamond', serif;
+  transition: all 0.15s; letter-spacing: 0.03em; min-height: 36px;
+}
+.btn-small:hover { border-color: var(--gold); color: var(--gold); }
+
+/* Pagination */
+.pagination {
+  grid-column: 1/-1; display: flex;
+  justify-content: center; align-items: center; gap: 0.8rem;
+  padding: 1.2rem 0; flex-wrap: wrap; position: relative; z-index: 1;
+}
+.page-btn {
+  padding: 0.45rem 1rem; border-radius: 4px;
+  border: 1px solid var(--aged); background: var(--card-bg);
+  color: var(--muted); font-family: 'Cinzel', serif; font-size: 0.72rem;
+  cursor: pointer; transition: all 0.15s; letter-spacing: 0.04em; min-height: 44px;
+}
+.page-btn:hover, .page-btn.cur { background: var(--rust); color: white; border-color: var(--rust); }
+.page-btn:disabled { opacity: 0.38; cursor: default; }
+#pageInfo { font-size: 0.78rem; color: var(--muted); font-style: italic; }
+
+/* === RESULTS GRID === */
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: 1.5rem;
+  max-width: 1100px; margin: 0 auto;
+  padding: 0 1rem 4rem;
+  position: relative; z-index: 1;
+}
+
+/* === CARD === */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--aged);
+  border-radius: 6px; overflow: hidden;
+  display: flex; flex-direction: column;
+  box-shadow: 2px 4px 16px var(--shadow);
+  animation: fadeUp 0.38s var(--ease) both;
+  transition: box-shadow 0.25s var(--ease), transform 0.25s var(--ease), border-color 0.2s;
+  position: relative;
+}
+.card:hover {
+  box-shadow: 4px 8px 28px var(--shadow);
+  transform: translateY(-3px);
+  border-color: var(--gold);
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.card:nth-child(1){animation-delay:0.03s}.card:nth-child(2){animation-delay:0.07s}
+.card:nth-child(3){animation-delay:0.11s}.card:nth-child(4){animation-delay:0.15s}
+.card:nth-child(5){animation-delay:0.19s}.card:nth-child(6){animation-delay:0.23s}
+.card:nth-child(7){animation-delay:0.27s}.card:nth-child(8){animation-delay:0.31s}
+
+.card-cover {
+  height: 185px; background: var(--aged);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; position: relative;
+}
+.card-cover::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, transparent 60%, rgba(0,0,0,0.18));
+  pointer-events: none;
+}
+.card-cover img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform 0.45s var(--ease);
+}
+.card:hover .card-cover img { transform: scale(1.04); }
+.cover-placeholder {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 0.5rem; color: var(--muted); font-size: 0.8rem;
+  font-family: 'IM Fell English', serif; font-style: italic;
+}
+.cover-placeholder span { font-size: 2.5rem; opacity: 0.35; }
+
+/* Comic-specific placeholder */
+.comic-placeholder {
+  background: repeating-linear-gradient(
+    45deg, rgba(28,72,128,0.05) 0px, rgba(28,72,128,0.05) 2px,
+    transparent 2px, transparent 10px
+  );
+  border: 2px dashed rgba(28,72,128,0.2);
+}
+.comic-placeholder span { font-size: 2.8rem; opacity: 0.5; filter: saturate(1.4); }
+
+/* Manga placeholder */
+.manga-placeholder {
+  background: repeating-linear-gradient(
+    -45deg, rgba(107,63,160,0.05) 0px, rgba(107,63,160,0.05) 2px,
+    transparent 2px, transparent 10px
+  );
+  border: 2px dashed rgba(107,63,160,0.2);
+}
+
+/* IA badge on cards */
+.ia-badge {
+  position: absolute; top: 6px; left: 6px; z-index: 2;
+  background: var(--ia-orange); color: white;
+  font-family: 'Cinzel', serif; font-size: 0.52rem; font-weight: 600;
+  letter-spacing: 0.08em; padding: 2px 6px; border-radius: 3px;
+  text-transform: uppercase; opacity: 0.9;
+}
+
+.card-body {
+  padding: 1rem 1.1rem; flex: 1;
+  display: flex; flex-direction: column; gap: 0.3rem;
+}
+.card-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.05rem; font-weight: 600;
+  color: var(--ink); line-height: 1.3;
+}
+body.bn-mode .card-title { font-family: 'Hind Siliguri', sans-serif; font-size: 0.95rem; }
+.card-author {
+  font-family: 'IM Fell English', serif;
+  font-style: italic; font-size: 0.85rem; color: var(--rust);
+}
+.card-year { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.05em; }
+.card-tag {
+  display: inline-block; margin-top: 0.1rem;
+  padding: 2px 8px; background: var(--aged);
+  border-radius: 20px; font-size: 0.67rem; color: var(--muted);
+  font-family: 'Cinzel', serif; letter-spacing: 0.04em; align-self: flex-start;
+}
+.card-desc {
+  margin-top: 0.4rem; font-size: 0.87rem;
+  color: var(--ink); opacity: 0.85; line-height: 1.6; flex: 1;
+}
+
+/* Source badge */
+.source-badge {
+  display: inline-block; font-size: 0.65rem;
+  padding: 0.1rem 0.4rem; border-radius: 10px;
+  background: var(--aged); color: var(--muted);
+  font-family: 'Cinzel', serif; letter-spacing: 0.04em;
+  vertical-align: middle; margin-left: 0.3rem;
+}
+.source-badge.ia { background: rgba(217,95,2,0.15); color: var(--ia-orange); }
+
+/* Progress */
+.progress-bar { display: flex; gap: 0.3rem; margin-top: 0.6rem; }
+.prog-btn {
+  flex: 1; padding: 0.35rem 0.2rem;
+  border: 1px solid var(--aged); border-radius: 20px;
+  font-size: 0.62rem; font-family: 'Cinzel', serif; letter-spacing: 0.04em;
+  cursor: pointer; background: var(--card-bg);
+  color: var(--muted); transition: all 0.15s; text-align: center;
+  min-height: 32px;
+}
+.prog-btn.want.active   { background: #fff6d0; border-color: #c9a020; color: #7a5a00; }
+.prog-btn.reading.active{ background: #d4e8ff; border-color: #1c4880; color: var(--blue); }
+.prog-btn.done.active   { background: #d8efd8; border-color: #2e6e2e; color: var(--green); }
+
+/* Card TTS button */
+.btn-tts {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.2rem 0.6rem; border-radius: 20px;
+  border: 1px solid var(--aged); background: var(--card-bg);
+  font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: 0.05em;
+  cursor: pointer; color: var(--muted); transition: all 0.15s;
+  margin-top: 0.4rem; align-self: flex-start;
+  min-height: 28px;
+}
+.btn-tts:hover { border-color: var(--gold); color: var(--gold); }
+.btn-tts.speaking { border-color: var(--rust); color: var(--rust); animation: mic-pulse 1.4s infinite; }
+
+/* Collapsible section */
+.collapsible-section {
+  margin-top: 0.6rem; padding-top: 0.6rem;
+  border-top: 1px solid var(--aged);
+}
+.collapsible-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  background: none; border: none; width: 100%; cursor: pointer; padding: 0;
+  font-family: 'Cinzel', serif; font-size: 0.62rem; letter-spacing: 0.1em;
+  text-transform: uppercase; min-height: 28px;
+}
+.collapsible-toggle .toggle-label { color: var(--gold); }
+.collapsible-toggle .toggle-label.ai-label { color: var(--violet); }
+.collapsible-toggle .toggle-arrow {
+  font-size: 0.7rem; color: var(--muted);
+  transition: transform 0.2s; display: inline-block;
+}
+.collapsible-toggle .toggle-arrow.open { transform: rotate(180deg); }
+.collapsible-body { display: none; margin-top: 0.5rem; }
+.collapsible-body.open { display: block; }
+
+/* Author bio */
+.author-bio {
+  font-family: 'IM Fell English', serif; font-style: italic;
+  font-size: 0.79rem; color: var(--muted); line-height: 1.6;
+}
+
+/* AI Chat */
+.ai-chat-box {
+  border: 1px solid rgba(107,63,160,0.25);
+  border-radius: 6px; overflow: hidden;
+}
+.ai-messages {
+  max-height: 180px; overflow-y: auto; padding: 0.5rem;
+  display: flex; flex-direction: column; gap: 0.35rem;
+  background: rgba(107,63,160,0.04);
+}
+.ai-msg {
+  font-size: 0.78rem; line-height: 1.5; padding: 0.3rem 0.55rem;
+  border-radius: 6px; max-width: 90%; word-break: break-word;
+}
+.ai-msg.user { background: rgba(107,63,160,0.12); color: var(--ink); align-self: flex-end; }
+.ai-msg.bot  { background: var(--card-bg); border: 1px solid rgba(107,63,160,0.2); color: var(--ink); align-self: flex-start; }
+.ai-msg.thinking { color: var(--muted); font-style: italic; }
+.ai-chat-input-row { display: flex; border-top: 1px solid rgba(107,63,160,0.2); }
+.ai-chat-input {
+  flex: 1; padding: 0.38rem 0.55rem; border: none;
+  font-family: 'Cormorant Garamond', serif; font-size: 16px;
+  outline: none; background: var(--card-bg); color: var(--ink);
+  min-height: 36px;
+}
+.ai-chat-send {
+  padding: 0.38rem 0.85rem; background: var(--violet); color: #fff;
+  border: none; cursor: pointer; font-size: 0.8rem;
+  transition: background 0.15s; font-family: 'Cinzel', serif;
+  min-height: 36px; min-width: 44px;
+}
+.ai-chat-send:hover { background: #542e80; }
+.ai-chat-send:disabled { background: #c9b8e8; cursor: default; }
+
+/* Review */
+.review-section {
+  margin-top: 0.6rem; padding-top: 0.6rem;
+  border-top: 1px solid var(--aged);
+}
+.review-label {
+  font-family: 'Cinzel', serif; font-size: 0.6rem;
+  font-weight: 600; color: var(--gold);
+  text-transform: uppercase; letter-spacing: 0.12em;
+  display: block; margin-bottom: 0.35rem;
+}
+.review-textarea {
+  width: 100%; min-height: 72px; padding: 0.55rem 0.65rem;
+  border: 1px solid var(--aged); border-radius: 4px;
+  font-family: 'Cormorant Garamond', serif; font-size: 16px;
+  background: var(--paper); color: var(--ink);
+  resize: vertical; line-height: 1.5;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.review-textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(192,139,42,0.1); outline: none;
+}
+.review-textarea::placeholder { font-style: italic; color: var(--muted); }
+.review-actions {
+  display: flex; gap: 0.4rem; margin-top: 0.35rem; align-items: center; flex-wrap: wrap;
+}
+.review-save-btn {
+  padding: 0.28rem 0.65rem; border-radius: 4px;
+  background: var(--ink); color: var(--paper);
+  border: none; font-family: 'Cinzel', serif; font-size: 0.62rem;
+  letter-spacing: 0.06em; cursor: pointer; transition: background 0.2s;
+  min-height: 30px;
+}
+.review-save-btn:hover { background: #3a2e1e; }
+.review-dl-btn {
+  padding: 0.28rem 0.65rem; border-radius: 4px;
+  background: none; border: 1px solid var(--aged);
+  color: var(--muted); font-family: 'Cinzel', serif; font-size: 0.62rem;
+  letter-spacing: 0.06em; cursor: pointer; transition: all 0.15s;
+  min-height: 30px;
+}
+.review-dl-btn:hover { border-color: var(--rust); color: var(--rust); }
+.review-saved-flash {
+  font-size: 0.66rem; color: var(--green);
+  font-family: 'Cinzel', serif; opacity: 0; transition: opacity 0.3s;
+}
+
+/* Card footer */
+.card-footer {
+  padding: 0.55rem 1rem;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 0.35rem;
+  background: rgba(0,0,0,0.025);
+  border-top: 1px solid var(--aged);
+}
+.btn-collect {
+  padding: 0.35rem 0.75rem; font-size: 0.72rem;
+  border-radius: 20px; cursor: pointer;
+  border: 1px solid var(--aged); background: var(--card-bg);
+  color: var(--muted); font-family: 'Cinzel', serif;
+  letter-spacing: 0.04em; transition: all 0.18s; min-height: 34px;
+}
+.btn-collect.saved { background: var(--gold); color: white; border-color: var(--gold); }
+.btn-collect:hover:not(.saved) { border-color: var(--gold); color: var(--gold); }
+.footer-links { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
+.store-link {
+  font-size: 0.7rem; color: var(--rust);
+  text-decoration: none; font-family: 'IM Fell English', serif;
+  font-style: italic; transition: color 0.15s; white-space: nowrap;
+}
+.store-link:hover { color: var(--gold); text-decoration: underline; }
+.amazon-btn {
+  display: inline-flex; align-items: center;
+  padding: 0.28rem 0.65rem; background: #ff9900; color: #111;
+  font-family: 'Cinzel', serif; font-size: 0.62rem; font-weight: 700;
+  letter-spacing: 0.04em; text-decoration: none; border-radius: 4px;
+  transition: background 0.2s; white-space: nowrap; min-height: 28px;
+}
+.amazon-btn:hover { background: #e68a00; }
+.custom-store-btn {
+  display: inline-flex; align-items: center;
+  padding: 0.28rem 0.65rem; background: var(--ink); color: var(--paper);
+  font-family: 'Cinzel', serif; font-size: 0.62rem; font-weight: 700;
+  letter-spacing: 0.04em; text-decoration: none; border-radius: 4px;
+  transition: background 0.2s; white-space: nowrap; min-height: 28px;
+}
+.custom-store-btn:hover { background: #3a2e1e; }
+.ia-read-btn {
+  display: inline-flex; align-items: center; gap: 0.2rem;
+  padding: 0.28rem 0.65rem; background: rgba(217,95,2,0.1); color: var(--ia-orange);
+  border: 1px solid rgba(217,95,2,0.3); font-family: 'Cinzel', serif;
+  font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em;
+  text-decoration: none; border-radius: 4px; transition: all 0.2s;
+  white-space: nowrap; min-height: 28px;
+}
+.ia-read-btn:hover { background: var(--ia-orange); color: white; border-color: var(--ia-orange); }
+
+/* === SCANNER MODAL === */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 600; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--card-bg); border: 1px solid var(--aged);
+  border-radius: 8px; padding: 2rem; max-width: 420px; width: 90%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  transform: translateY(20px); transition: transform 0.3s var(--ease);
+  max-height: 90vh; overflow-y: auto;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal h2 {
+  font-family: 'Cinzel', serif; font-size: 1rem;
+  letter-spacing: 0.06em; color: var(--rust); margin-bottom: 0.8rem;
+}
+.modal-sub {
+  font-family: 'IM Fell English', serif; font-style: italic;
+  font-size: 0.88rem; color: var(--muted); margin-bottom: 1rem; line-height: 1.5;
+}
+.modal input[type="text"] {
+  width: 100%; padding: 0.7rem 1rem;
+  border: 1.5px solid var(--aged); border-radius: 4px;
+  font-family: 'Cormorant Garamond', serif; font-size: 16px;
+  color: var(--ink); background: var(--paper); outline: none;
+  margin-bottom: 0.8rem; transition: border-color 0.2s; min-height: 44px;
+}
+.modal input[type="text"]:focus { border-color: var(--gold); }
+.modal-btns { display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap; }
+.btn-cancel, .btn-confirm, .btn-camera {
+  min-height: 44px; min-width: 44px;
+}
+.btn-cancel {
+  padding: 0.5rem 1rem; border-radius: 4px;
+  border: 1px solid var(--aged); background: none;
+  font-family: 'Cinzel', serif; font-size: 0.75rem;
+  cursor: pointer; color: var(--muted);
+}
+.btn-confirm {
+  padding: 0.5rem 1.2rem; border-radius: 4px;
+  background: var(--rust); color: white; border: none;
+  font-family: 'Cinzel', serif; font-size: 0.75rem; cursor: pointer;
+  letter-spacing: 0.04em;
+}
+.btn-camera {
+  padding: 0.5rem 1rem; border-radius: 4px;
+  background: var(--card-bg); border: 1px solid var(--aged);
+  font-family: 'Cinzel', serif; font-size: 0.75rem;
+  cursor: pointer; color: var(--muted); transition: all 0.15s;
+}
+.btn-camera:hover { border-color: var(--gold); color: var(--gold); }
+#scannerVideoWrap { display: none; margin-bottom: 0.8rem; }
+#scannerVideo {
+  width: 100%; border-radius: 6px; background: #000; max-height: 220px;
+}
+#scannerStatus {
+  font-size: 0.78rem; color: var(--muted); margin-top: 0.35rem;
+  font-style: italic; font-family: 'IM Fell English', serif; text-align: center;
+}
+
+/* === BACK TO TOP === */
+#backToTop {
+  position: fixed; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); right: 1.2rem;
+  background: var(--ink); color: var(--paper);
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; opacity: 0; pointer-events: none;
+  transition: opacity 0.3s, transform 0.2s;
+  z-index: 99; border: none; font-size: 1.1rem;
+  box-shadow: 0 4px 16px var(--shadow);
+}
+#backToTop.visible { opacity: 1; pointer-events: all; }
+#backToTop:hover { transform: translateY(-3px); }
+
+/* === EMPTY STATE === */
+.empty-state {
+  grid-column: 1/-1; text-align: center;
+  padding: 3.5rem 1rem; color: var(--muted);
+  font-family: 'IM Fell English', serif; font-style: italic;
+}
+.empty-state .empty-icon { font-size: 3rem; margin-bottom: 0.8rem; opacity: 0.4; }
+.empty-state p { font-size: 1.05rem; }
+
+/* === TOAST === */
+.toast {
+  position: fixed; bottom: calc(72px + env(safe-area-inset-bottom, 4px) + 0.5rem); left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--ink); color: var(--paper);
+  padding: 0.6rem 1.4rem; border-radius: 24px;
+  font-family: 'Cormorant Garamond', serif; font-size: 0.9rem;
+  font-style: italic; z-index: 700;
+  transition: transform 0.35s var(--ease), opacity 0.35s;
+  opacity: 0; pointer-events: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  max-width: 90vw; text-align: center;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* === BOTTOM NAV === */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 150;
+  background: var(--card-bg); border-top: 1px solid var(--aged);
+  display: flex; align-items: stretch;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 -4px 16px var(--shadow);
+}
+.bottom-nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 0.2rem;
+  padding: 0.55rem 0.5rem; border: none; background: none;
+  cursor: pointer; color: var(--muted); font-size: 1.3rem;
+  transition: all 0.15s; min-height: 52px;
+}
+.bottom-nav-btn span.nav-label {
+  font-family: 'Cinzel', serif; font-size: 0.55rem;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: inherit;
+}
+body.bn-mode .bottom-nav-btn span.nav-label {
+  font-family: 'Hind Siliguri', sans-serif;
+  text-transform: none; font-size: 0.65rem; letter-spacing: 0;
+}
+.bottom-nav-btn.active { color: var(--rust); }
+.bottom-nav-btn:hover { color: var(--gold); background: rgba(192,139,42,0.05); }
+.bottom-nav-btn.voice-btn-nav.listening { color: var(--rust); animation: mic-pulse 1s infinite; }
+.bottom-nav-btn.bn-site-btn { display: none; }
+body.bn-mode .bottom-nav-btn.bn-site-btn { display: flex; color: #b5451b; }
+
+/* Voice status bar */
+#voiceStatusBar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 300;
+  background: var(--rust); color: white;
+  text-align: center; padding: 0.5rem 1rem;
+  font-family: 'Cinzel', serif; font-size: 0.8rem; letter-spacing: 0.08em;
+  transform: translateY(-100%); transition: transform 0.25s var(--ease);
+}
+#voiceStatusBar.show { transform: translateY(0); }
+
+/* === RESPONSIVE === */
+@media (max-width: 600px) {
+  .btn-scan { display: none; }
+  .dashboard { grid-template-columns: repeat(3,1fr); gap: 0.6rem; }
+  .stat-val { font-size: 1.4rem; }
+  header h1 { font-size: 2.2rem; }
+  #bookPreview { display: none !important; }
+  .top-controls { top: 0.7rem; right: 0.7rem; gap: 0.3rem; }
+  .theme-btn, .lang-btn { font-size: 0.72rem; padding: 0.3rem 0.55rem; }
+  header { padding-top: 3.5rem; }
+  .search-row input { font-size: 16px; }
+  .results { gap: 1rem; padding: 0 0.75rem 3rem; }
+  .export-bar { justify-content: center; }
+}
+@media (min-width: 601px) {
+  /* On desktop, hide bottom nav or make it less prominent */
+  .bottom-nav { display: none; }
+  body { padding-bottom: 0; }
+  .toast { bottom: 2rem; }
+  #backToTop { bottom: 2rem; right: 2rem; }
+}
+
+/* === EASY SEARCH FAB === */
+#easySearchFab {
+  position: fixed;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px) + 0.8rem);
+  left: 1rem;
+  z-index: 140;
+  background: var(--gold);
+  color: white;
+  border: none;
+  border-radius: 50px;
+  padding: 0.75rem 1.25rem;
+  font-family: 'Hind Siliguri', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(192,139,42,0.45);
+  display: flex; align-items: center; gap: 0.45rem;
+  transition: transform 0.15s, box-shadow 0.15s;
+  min-height: 52px;
+  letter-spacing: 0.01em;
+  -webkit-tap-highlight-color: transparent;
+}
+#easySearchFab:active { transform: scale(0.96); box-shadow: 0 2px 10px rgba(192,139,42,0.3); }
+@media (min-width: 601px) {
+  #easySearchFab {
+    bottom: 1.5rem;
+    left: 1.5rem;
+  }
+}
+
+/* Easy Search Modal */
+#easySearchOverlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+  display: flex; align-items: flex-end; justify-content: center;
+  z-index: 800; opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
+}
+#easySearchOverlay.open { opacity: 1; pointer-events: all; }
+#easySearchSheet {
+  background: var(--card-bg);
+  border-radius: 20px 20px 0 0;
+  padding: 1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  width: 100%; max-width: 640px;
+  transform: translateY(100%);
+  transition: transform 0.3s var(--ease);
+  box-shadow: 0 -8px 40px rgba(0,0,0,0.25);
+}
+#easySearchOverlay.open #easySearchSheet { transform: translateY(0); }
+.easy-sheet-handle {
+  width: 40px; height: 5px; background: var(--aged);
+  border-radius: 4px; margin: 0 auto 1.2rem;
+}
+.easy-sheet-title {
+  font-family: 'Hind Siliguri', sans-serif;
+  font-size: 1.3rem; font-weight: 600;
+  color: var(--ink); margin-bottom: 1rem;
+  text-align: center;
+}
+.easy-sheet-input {
+  width: 100%; padding: 1rem 1.2rem;
+  font-family: 'Hind Siliguri', sans-serif;
+  font-size: 1.15rem; color: var(--ink);
+  border: 2px solid var(--aged); border-radius: 10px;
+  background: var(--paper); outline: none;
+  transition: border-color 0.2s;
+  margin-bottom: 0.9rem;
+  min-height: 56px;
+}
+.easy-sheet-input:focus { border-color: var(--gold); }
+.easy-sheet-go {
+  width: 100%; padding: 1rem;
+  background: var(--rust); color: white;
+  border: none; border-radius: 10px;
+  font-family: 'Hind Siliguri', sans-serif;
+  font-size: 1.15rem; font-weight: 600;
+  cursor: pointer; min-height: 56px;
+  transition: background 0.2s;
+  letter-spacing: 0.02em;
+}
+.easy-sheet-go:active { background: #8a3018; }
+</style>
+</head>
+<body>
+
+<!-- Voice status bar -->
+<div id="voiceStatusBar">🎙 Listening… speak now</div>
+
+<!-- Top controls -->
+<div class="top-controls">
+  <button class="lang-btn" id="langBtn" onclick="toggleBengali()" title="Switch to Bengali / বাংলায় পরিবর্তন করুন">বাংলা</button>
+  <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+</div>
+
+<!-- Scanner Modal -->
+<div class="modal-overlay" id="scanModal">
+  <div class="modal">
+    <h2 id="scanModalTitle">📖 ISBN Lookup</h2>
+    <p class="modal-sub" id="scanModalSub">Enter an ISBN manually, or use your camera to scan a barcode.</p>
+    <div id="scannerVideoWrap">
+      <video id="scannerVideo" autoplay playsinline muted></video>
+      <p id="scannerStatus">Point camera at barcode…</p>
+    </div>
+    <input type="text" id="isbnInput" placeholder="e.g. 9780141439518" maxlength="20" inputmode="numeric" />
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeScanner()">Cancel</button>
+      <button class="btn-camera" id="cameraToggleBtn" onclick="toggleCamera()">📷 Camera</button>
+      <button class="btn-confirm" onclick="searchByISBN()">Search</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Back to top -->
+<button id="backToTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- Easy Search FAB (large tap target for accessibility) -->
+<button id="easySearchFab" onclick="openEasySearch()" aria-label="সহজ অনুসন্ধান">
+  🔍 <span id="easyFabLabel">বই খুঁজুন</span>
+</button>
+
+<!-- Easy Search Sheet Modal -->
+<div id="easySearchOverlay" onclick="closeEasySearchOnBackdrop(event)">
+  <div id="easySearchSheet">
+    <div class="easy-sheet-handle"></div>
+    <div class="easy-sheet-title" id="easySheetTitle">📚 কোন বই খুঁজছেন?</div>
+    <input class="easy-sheet-input" id="easySearchInput" type="search"
+      placeholder="বইয়ের নাম বা লেখকের নাম লিখুন…"
+      autocomplete="off" inputmode="search"
+      onkeydown="if(event.key==='Enter') runEasySearch()" />
+    <button class="easy-sheet-go" onclick="runEasySearch()" id="easySheetGo">অনুসন্ধান করুন →</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <span class="header-ornament" data-i18n="ornament">✦ Est. MMXXIV ✦</span>
+  <h1 data-i18n="title">BOOKREADER</h1>
+  <div class="rule"><div class="rule-diamond"></div></div>
+  <p class="header-sub" data-i18n="subtitle">Your personal midnight library — curated, collected &amp; annotated</p>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" id="tab-search" onclick="switchTab('search')" data-i18n="tabSearch">⟡ Archives</button>
+  <button class="tab-btn" id="tab-list" onclick="switchTab('list')">
+    <span data-i18n="tabList">⊞ Collection</span><span class="tab-count" id="listCount" style="display:none">0</span>
+  </button>
+</div>
+
+<!-- ===================== SEARCH PANEL ===================== -->
+<div id="searchPanel">
+  <div class="search-wrap">
+    <div class="search-row">
+      <input type="search" id="query" data-i18n-placeholder="searchPlaceholder"
+        placeholder="Search by title, author, subject…"
+        onkeydown="if(event.key==='Enter') doSearch()" autocomplete="off" />
+      <button class="btn-search" onclick="doSearch()" data-i18n="searchBtn">Search</button>
+      <button class="btn-scan" title="ISBN Lookup" onclick="openScanner()">📷</button>
+    </div>
+    <div class="search-type">
+      <button class="stype-btn active" onclick="setSearchType('all',this)" data-i18n="filterAll">All</button>
+      <button class="stype-btn" onclick="setSearchType('title',this)" data-i18n="filterTitle">Title</button>
+      <button class="stype-btn" onclick="setSearchType('author',this)" data-i18n="filterAuthor">Author</button>
+      <button class="stype-btn" onclick="setSearchType('subject',this)" data-i18n="filterSubject">Subject</button>
+    </div>
+    <div class="filter-row">
+      <label data-i18n="yearLabel">Year:</label>
+      <input type="number" id="yearFrom" placeholder="From" min="1000" max="2100" inputmode="numeric" />
+      <span class="filter-sep">–</span>
+      <input type="number" id="yearTo" placeholder="To" min="1000" max="2100" inputmode="numeric" />
+      <label data-i18n="sortLabel">Sort:</label>
+      <select id="sortBy">
+        <option value="relevance" data-i18n="sortRelevance">Relevance</option>
+        <option value="year_desc" data-i18n="sortNewest">Newest</option>
+        <option value="year_asc" data-i18n="sortOldest">Oldest</option>
+        <option value="title" data-i18n="sortTitle">Title A–Z</option>
+      </select>
+      <label data-i18n="langLabel">Lang:</label>
+      <select id="langFilter">
+        <option value="">Any</option>
+        <option value="eng">English</option>
+        <option value="hin">Hindi</option>
+        <option value="ben">Bengali</option>
+        <option value="fre">French</option>
+        <option value="ger">German</option>
+        <option value="spa">Spanish</option>
+        <option value="ara">Arabic</option>
+        <option value="jpn">Japanese</option>
+      </select>
+    </div>
+    <div class="settings-toggle-wrap">
+      <button class="settings-toggle-btn" onclick="toggleSettings()" data-i18n="settingsBtn">⚙ Settings &amp; API Keys</button>
+    </div>
+    <div class="settings-panel" id="settingsPanel">
+
+      <div class="settings-group">
+        <label>📚 Custom Book Store URL</label>
+        <div class="settings-row">
+          <input type="url" id="storeUrl" placeholder="https://yourstore.com/search?q=" inputmode="url" />
+          <button class="settings-save-btn" onclick="saveSetting('storeBaseUrl','storeUrl','savedStore')">Save</button>
+          <span class="saved-msg" id="savedStore">✓</span>
+        </div>
+        <p class="settings-hint">Title + author appended after your URL. Tokens: {query} {title} {author} also supported.</p>
+      </div>
+
+      <div class="settings-group en-only">
+        <label>🦸 Comics Site URL</label>
+        <div class="settings-row">
+          <input type="url" id="comicsUrl" placeholder="https://yourcomicssite.com/search?q={query}" inputmode="url" />
+          <button class="settings-save-btn" onclick="saveSetting('comicsUrl','comicsUrl','savedComics')">Save</button>
+          <span class="saved-msg" id="savedComics">✓</span>
+        </div>
+      </div>
+
+      <div class="settings-group en-only">
+        <label>📖 Manga Site URL</label>
+        <div class="settings-row">
+          <input type="url" id="mangaUrl" placeholder="https://yourmangasite.com/manga/{title}" inputmode="url" />
+          <button class="settings-save-btn" onclick="saveSetting('mangaUrl','mangaUrl','savedManga')">Save</button>
+          <span class="saved-msg" id="savedManga">✓</span>
+        </div>
+      </div>
+
+      <div class="settings-group bn-only">
+        <label>ব বাংলা ওয়েবসাইট URL <span style="font-size:0.62rem;color:var(--muted);text-transform:none;letter-spacing:0">(Bengali books site — shown when Bengali mode is active)</span></label>
+        <div class="settings-row">
+          <input type="url" id="bnSiteUrl" placeholder="https://www.rokomari.com/book/search?term={query}" inputmode="url" />
+          <button class="settings-save-btn" onclick="saveSetting('bnSiteUrl','bnSiteUrl','savedBnSite')">Save</button>
+          <span class="saved-msg" id="savedBnSite">✓</span>
+        </div>
+        <p class="settings-hint">Activates a ব quick-launch button in the nav and a link on every card. Tokens: {query} {title} {author} supported. Try: pustakbhavan.com, anandabazar.com/books, ebela.in/books, pathagar.net, boighar.in</p>
+      </div>
+
+      <div class="settings-group">
+        <label>Gemini API Key <span style="font-size:0.62rem;color:var(--muted);text-transform:none;letter-spacing:0">(for AI Chat per book)</span></label>
+        <div class="settings-row">
+          <input type="password" id="geminiKey" placeholder="AIza…" autocomplete="off" />
+          <button class="settings-save-btn" onclick="saveSetting('geminiApiKey','geminiKey','savedGemini')">Save</button>
+          <span class="saved-msg" id="savedGemini">✓</span>
+        </div>
+        <p class="settings-hint">Free key from <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color:var(--rust)">Google AI Studio</a>. Stored only in your browser.</p>
+      </div>
+
+      <div class="settings-group">
+        <label>Gemini Model</label>
+        <div class="settings-row">
+          <select id="geminiModel">
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite — fastest · best free quota</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash — balanced</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro — most capable</option>
+          </select>
+          <button class="settings-save-btn" onclick="saveModelSetting()">Save</button>
+          <span class="saved-msg" id="savedModel">✓</span>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <label>🟠 Groq API Key <span style="font-size:0.62rem;color:var(--muted);text-transform:none;letter-spacing:0">(free fallback — llama-3.3-70b)</span></label>
+        <div class="settings-row">
+          <input type="password" id="groqKey" placeholder="gsk_…" autocomplete="off" />
+          <button class="settings-save-btn" onclick="saveSetting('groqApiKey','groqKey','savedGroq')">Save</button>
+          <span class="saved-msg" id="savedGroq">✓</span>
+        </div>
+        <p class="settings-hint">Free key from <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:var(--rust)">console.groq.com</a> — automatic fallback when Gemini quota is reached.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="status"></div>
+  <div class="results" id="results"></div>
+  <div class="pagination" id="searchPagination" style="display:none">
+    <button class="page-btn" id="prevBtn" onclick="changePage(-1)">← Prev</button>
+    <span id="pageInfo"></span>
+    <button class="page-btn" id="nextBtn" onclick="changePage(1)">Next →</button>
+  </div>
+</div>
+
+<!-- ===================== LIST PANEL ===================== -->
+<div id="listPanel" style="display:none">
+  <div class="dashboard">
+    <div class="stat-card">
+      <div class="stat-val" id="statTotal">0</div>
+      <div class="stat-label" data-i18n="statVolumes">Volumes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statReading">0</div>
+      <div class="stat-label" data-i18n="statReading">Reading</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statDone">0</div>
+      <div class="stat-label" data-i18n="statFinished">Finished</div>
+    </div>
+  </div>
+
+  <div class="list-filters">
+    <button class="filter-pill active" onclick="filterList('all',this)" data-i18n="listAll">All Volumes</button>
+    <button class="filter-pill" onclick="filterList('want',this)" data-i18n="listWish">📌 Wishlist</button>
+    <button class="filter-pill" onclick="filterList('reading',this)" data-i18n="listReading">📖 Reading</button>
+    <button class="filter-pill" onclick="filterList('done',this)" data-i18n="listDone">✅ Finished</button>
+  </div>
+
+  <div class="export-bar">
+    <button class="btn-small" onclick="exportJSON()" data-i18n="expBackup">💾 Backup</button>
+    <button class="btn-small" onclick="document.getElementById('importFile').click()" data-i18n="expRestore">📂 Restore</button>
+    <button class="btn-small" onclick="exportCSV()" data-i18n="expCSV">⬇ CSV</button>
+    <button class="btn-small" onclick="exportShareLink()" data-i18n="expShare">🔗 Share</button>
+    <button class="btn-small" onclick="exportReviewsPDF()" data-i18n="expReviews">📄 Reviews PDF</button>
+    <input type="file" id="importFile" style="display:none" accept=".json" onchange="importJSON(this)">
+  </div>
+
+  <div class="results" id="listResults"></div>
+</div>
+
+<!-- Bottom Navigation (mobile) -->
+<nav class="bottom-nav" id="bottomNav" role="navigation">
+  <button class="bottom-nav-btn active" id="bnSearch" onclick="switchTab('search');setActiveNav('bnSearch')">
+    <span>⟡</span>
+    <span class="nav-label" data-i18n="navArchives">Archives</span>
+  </button>
+  <button class="bottom-nav-btn voice-btn-nav" id="bnVoice" onclick="startVoiceSearch()">
+    <span>🎙</span>
+    <span class="nav-label" data-i18n="navVoice">Voice</span>
+  </button>
+  <button class="bottom-nav-btn" id="bnScan" onclick="openScanner()">
+    <span>📷</span>
+    <span class="nav-label" data-i18n="navScan">ISBN</span>
+  </button>
+  <button class="bottom-nav-btn" id="bnList" onclick="switchTab('list');setActiveNav('bnList')">
+    <span>⊞</span>
+    <span class="nav-label" data-i18n="navCollection">Collection</span>
+  </button>
+  <button class="bottom-nav-btn bn-site-btn" id="bnSiteBtn" onclick="openBengaliSite()" title="বাংলা সাইট খুলুন">
+    <span style="font-size:1rem;font-family:Hind Siliguri,sans-serif;font-weight:700;">ব</span>
+    <span class="nav-label">বাংলা সাইট</span>
+  </button>
+</nav>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const CARD_DATA = {};
+const CHAT_HISTORY = {};
+let searchType    = 'all';
+let allBooks      = [];
+let currentPage   = 1;
+const PER_PAGE    = 12;
+let currentListFilter = 'all';
+let cameraStream  = null;
+let currentLang   = localStorage.getItem('uiLang') || 'en';
+
+// ============================================================
+// I18N — BILINGUAL UI
+// ============================================================
+const UI_TEXT = {
+  en: {
+    ornament:        '✦ Est. MMXXIV ✦',
+    title:           'BOOKREADER',
+    subtitle:        'Your personal midnight library — curated, collected & annotated',
+    tabSearch:       '⟡ Archives',
+    tabList:         '⊞ Collection',
+    searchPlaceholder: 'Search by title, author, subject…',
+    searchBtn:       'Search',
+    filterAll:       'All',
+    filterTitle:     'Title',
+    filterAuthor:    'Author',
+    filterSubject:   'Subject',
+    yearLabel:       'Year:',
+    sortLabel:       'Sort:',
+    langLabel:       'Lang:',
+    sortRelevance:   'Relevance',
+    sortNewest:      'Newest',
+    sortOldest:      'Oldest',
+    sortTitle:       'Title A–Z',
+    settingsBtn:     '⚙ Settings & API Keys',
+    statVolumes:     'Volumes',
+    statReading:     'Reading',
+    statFinished:    'Finished',
+    listAll:         'All Volumes',
+    listWish:        '📌 Wishlist',
+    listReading:     '📖 Reading',
+    listDone:        '✅ Finished',
+    navArchives:     'Archives',
+    navVoice:        'Voice',
+    navScan:         'ISBN',
+    navCollection:   'Collection',
+    progWish:        '📌 Wish',
+    progReading:     '📖 Reading',
+    progDone:        '✅ Done',
+    aiLabel:         '✦ Ask AI about this book',
+    authorBioLabel:  'About the Author',
+    reviewLabel:     'Librarian\'s Notes',
+    reviewPlaceholder: 'Transcribe your thoughts…',
+    reviewSave:      'Save',
+    reviewExport:    '↓ Export',
+    collectBtn:      '☆ Collect',
+    collectedBtn:    '★ Collected',
+    readOnline:      '📖 Read',
+    speakBtn:        '🔊 Read Aloud',
+    stopSpeakBtn:    '⏹ Stop',
+    voiceListening:  '🎙 Listening… speak now',
+    noResults:       'No volumes found in the archives. Try a different search.',
+    langBtn:         'বাংলা',
+    expBackup:       '💾 Backup',
+    expRestore:      '📂 Restore',
+    expCSV:          '⬇ CSV',
+    expShare:        '🔗 Share',
+    expReviews:      '📄 Reviews PDF',
+  },
+  bn: {
+    ornament:        '✦ বাংলা পাঠাগার ✦',
+    title:           'বুকরিডার',
+    subtitle:        'আপনার নিজস্ব পাঠাগার — বেছে নিন, জমান, মন্তব্য করুন',
+    tabSearch:       '⟡ খুঁজুন',
+    tabList:         '⊞ আমার তালিকা',
+    searchPlaceholder: 'বইয়ের নাম, লেখক বা বিষয় লিখুন…',
+    searchBtn:       'খুঁজুন',
+    filterAll:       'সব',
+    filterTitle:     'নাম',
+    filterAuthor:    'লেখক',
+    filterSubject:   'বিষয়',
+    yearLabel:       'বছর:',
+    sortLabel:       'সাজান:',
+    langLabel:       'ভাষা:',
+    sortRelevance:   'মিল অনুযায়ী',
+    sortNewest:      'নতুন আগে',
+    sortOldest:      'পুরনো আগে',
+    sortTitle:       'নাম অনুযায়ী',
+    settingsBtn:     '⚙ সেটিংস',
+    statVolumes:     'বই',
+    statReading:     'পড়ছি',
+    statFinished:    'শেষ',
+    listAll:         'সব বই',
+    listWish:        '📌 পড়তে চাই',
+    listReading:     '📖 পড়ছি',
+    listDone:        '✅ পড়া শেষ',
+    navArchives:     'খুঁজুন',
+    navVoice:        'ভয়েস',
+    navScan:         'স্ক্যান',
+    navCollection:   'তালিকা',
+    progWish:        '📌 পড়তে চাই',
+    progReading:     '📖 পড়ছি',
+    progDone:        '✅ পড়া শেষ',
+    aiLabel:         '✦ AI-কে জিজ্ঞেস করুন',
+    authorBioLabel:  'লেখক পরিচিতি',
+    reviewLabel:     'আমার মন্তব্য',
+    reviewPlaceholder: 'বইটি পড়ে কী মনে হল লিখুন…',
+    reviewSave:      'সেভ করুন',
+    reviewExport:    '↓ ডাউনলোড',
+    collectBtn:      '☆ যোগ করুন',
+    collectedBtn:    '★ তালিকায় আছে',
+    readOnline:      '📖 পড়ুন',
+    speakBtn:        '🔊 শুনুন',
+    stopSpeakBtn:    '⏹ থামান',
+    voiceListening:  '🎙 বলুন…',
+    noResults:       'কোনো বই পাওয়া যায়নি। অন্য নাম বা লেখক দিয়ে খুঁজুন।',
+    langBtn:         'English',
+    expBackup:       '💾 ব্যাকআপ',
+    expRestore:      '📂 রিস্টোর',
+    expCSV:          '⬇ CSV',
+    expShare:        '🔗 শেয়ার',
+    expReviews:      '📄 মন্তব্য PDF',
+  }
+};
+
+function t(key) {
+  return UI_TEXT[currentLang][key] || UI_TEXT['en'][key] || key;
+}
+
+function applyLang() {
+  // Update data-i18n elements
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    el.textContent = t(key);
+  });
+  // Update placeholders
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    el.placeholder = t(key);
+  });
+  // Body class for Bengali font
+  document.body.classList.toggle('bn-mode', currentLang === 'bn');
+  // Lang button text
+  document.getElementById('langBtn').textContent = t('langBtn');
+  document.getElementById('langBtn').classList.toggle('active', currentLang === 'bn');
+  // Select options
+  const sortSelect = document.getElementById('sortBy');
+  if (sortSelect) {
+    sortSelect.options[0].textContent = t('sortRelevance');
+    sortSelect.options[1].textContent = t('sortNewest');
+    sortSelect.options[2].textContent = t('sortOldest');
+    sortSelect.options[3].textContent = t('sortTitle');
+  }
+  // HTML lang attribute
+  document.documentElement.lang = currentLang === 'bn' ? 'bn' : 'en';
+  // Voice status
+  document.getElementById('voiceStatusBar').textContent = t('voiceListening');
+  // Scanner modal
+  const scanTitle = document.getElementById('scanModalTitle');
+  const scanSub   = document.getElementById('scanModalSub');
+  if (scanTitle) scanTitle.textContent = currentLang === 'bn' ? '📖 ISBN দিয়ে খুঁজুন' : '📖 ISBN Lookup';
+  if (scanSub)   scanSub.textContent   = currentLang === 'bn' ? 'ISBN নম্বর লিখুন অথবা বারকোড স্ক্যান করুন।' : 'Enter an ISBN manually, or use your camera to scan a barcode.';
+}
+
+// ============================================================
+// BENGALI SITE QUICK-LAUNCH
+// ============================================================
+function openBengaliSite() {
+  const saved = ls('bnSiteUrl');
+  if (!saved) {
+    showToast('সেটিংসে বাংলা সাইটের URL দিন।');
+    document.getElementById('settingsPanel').classList.add('open');
+    setTimeout(() => document.getElementById('bnSiteUrl').focus(), 200);
+    return;
+  }
+  // Open the site; strip search tokens for a homepage-style open
+  const url = saved.replace(/{query}/g,'').replace(/{title}/g,'').replace(/{author}/g,'');
+  window.open(url, '_blank', 'noopener');
+}
+
+function toggleBengali() {
+  currentLang = currentLang === 'bn' ? 'en' : 'bn';
+  localStorage.setItem('uiLang', currentLang);
+  applyLang();
+  // Auto-set Bengali language filter when switching to Bengali
+  if (currentLang === 'bn') {
+    const lf = document.getElementById('langFilter');
+    if (lf && lf.value === '') lf.value = 'ben';
+  }
+  showToast(currentLang === 'bn' ? 'বাংলা মোড সক্রিয়' : 'English mode active');
+}
+
+// ============================================================
+// AUDIO ENGINE
+// ============================================================
+let audioCtx = null;
+function playClick() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc  = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(65, audioCtx.currentTime + 0.07);
+    gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.07);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.07);
+  } catch(e) {}
+}
+
+// ============================================================
+// THEME
+// ============================================================
+function toggleTheme() {
+  const dark = document.body.classList.toggle('dark');
+  localStorage.setItem('theme', dark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = dark ? '☀️ Light' : '🌙 Dark';
+  document.getElementById('themeColorMeta').content = dark ? '#0d0b08' : '#1c1408';
+}
+if (localStorage.getItem('theme') === 'dark') {
+  document.body.classList.add('dark');
+  document.getElementById('themeBtn').textContent = '☀️ Light';
+  document.getElementById('themeColorMeta').content = '#0d0b08';
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, dur = 2200) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ============================================================
+// STORAGE HELPERS
+// ============================================================
+function ls(k)         { return localStorage.getItem(k) || ''; }
+function getList()     { try { return JSON.parse(ls('readingList') || '[]'); } catch { return []; } }
+function saveList(arr) { localStorage.setItem('readingList', JSON.stringify(arr)); }
+function isBookSaved(b){ return getList().some(x => x.title===b.title && x.author===b.author); }
+function getProgress(b){ return ls(`prog:${b.title}|${b.author}`); }
+function getReview(b)  { return ls(`review:${b.title}|${b.author}`); }
+function setEl(el,t)   { if(el) el.textContent = t; }
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function toggleSettings() {
+  document.getElementById('settingsPanel').classList.toggle('open');
+}
+const NON_URL_KEYS = new Set(['geminiApiKey','groqApiKey','geminiModel','comicsUrl','mangaUrl','bnSiteUrl']);
+function saveSetting(storageKey, inputId, msgId) {
+  let val = document.getElementById(inputId).value.trim();
+  if (!NON_URL_KEYS.has(storageKey) && val && !/^https?:\/\//i.test(val)) {
+    val = 'https://' + val;
+    document.getElementById(inputId).value = val;
+  }
+  localStorage.setItem(storageKey, val);
+  flash(msgId);
+}
+function saveModelSetting() {
+  localStorage.setItem('geminiModel', document.getElementById('geminiModel').value);
+  flash('savedModel');
+}
+function flash(id) {
+  const el = document.getElementById(id);
+  el.style.opacity = '1';
+  setTimeout(() => el.style.opacity = '0', 2000);
+}
+
+// ============================================================
+// INIT SETTINGS FIELDS
+// ============================================================
+window.addEventListener('DOMContentLoaded', () => {
+  const fields = [
+    ['storeBaseUrl','storeUrl'],
+    ['geminiApiKey','geminiKey'],
+    ['comicsUrl','comicsUrl'],
+    ['groqApiKey','groqKey'],
+    ['geminiModel','geminiModel'],
+    ['mangaUrl','mangaUrl'],
+    ['bnSiteUrl','bnSiteUrl'],
+  ];
+  fields.forEach(([k,id]) => {
+    const v = ls(k); const el = document.getElementById(id);
+    if (v && el) el.value = v;
+  });
+  updateDashboard();
+  updateListCount();
+  applyLang();
+
+  // Share link import
+  const params = new URLSearchParams(location.search);
+  const enc = params.get('list');
+  if (enc) {
+    try {
+      const slim = JSON.parse(decodeURIComponent(escape(atob(enc))));
+      const existing = getList();
+      slim.forEach(s => {
+        if (!existing.some(x => x.title===s.t && x.author===s.a))
+          existing.push({ title:s.t, author:s.a, year:s.y, source:s.s });
+      });
+      saveList(existing);
+      updateListCount();
+      showToast('Shared reading list imported!');
+    } catch {}
+  }
+});
+
+// ============================================================
+// SEARCH TYPE
+// ============================================================
+function setSearchType(type, btn) {
+  searchType = type;
+  document.querySelectorAll('.stype-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ============================================================
+// VOICE SEARCH
+// ============================================================
+let voiceActive = false;
+let recognition = null;
+
+function startVoiceSearch() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    showToast(currentLang === 'bn' ? 'এই ব্রাউজারে ভয়েস সার্চ সমর্থিত নয়।' : 'Voice search not supported on this browser.');
+    return;
+  }
+  if (voiceActive) { stopVoiceSearch(); return; }
+
+  recognition = new SR();
+  recognition.lang = currentLang === 'bn' ? 'bn-IN' : 'en-US';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    voiceActive = true;
+    document.getElementById('bnVoice').classList.add('listening');
+    document.getElementById('voiceStatusBar').classList.add('show');
+  };
+
+  recognition.onresult = (e) => {
+    const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+    document.getElementById('query').value = transcript;
+    if (e.results[e.results.length - 1].isFinal) {
+      stopVoiceSearch();
+      doSearch();
+    }
+  };
+
+  recognition.onerror = (e) => {
+    stopVoiceSearch();
+    const msg = e.error === 'not-allowed'
+      ? (currentLang === 'bn' ? 'মাইক্রোফোন অ্যাক্সেস অস্বীকৃত।' : 'Microphone access denied.')
+      : (currentLang === 'bn' ? 'ভয়েস রিকগনিশন ব্যর্থ হয়েছে।' : 'Voice recognition failed.');
+    showToast(msg);
+  };
+
+  recognition.onend = () => stopVoiceSearch();
+
+  try { recognition.start(); }
+  catch(e) { stopVoiceSearch(); }
+}
+
+function stopVoiceSearch() {
+  if (recognition) { try { recognition.abort(); } catch {} }
+  voiceActive = false;
+  document.getElementById('bnVoice')?.classList.remove('listening');
+  document.getElementById('voiceStatusBar').classList.remove('show');
+}
+
+// ============================================================
+// TTS — READ ALOUD
+// ============================================================
+let currentUtterance = null;
+
+function speakBook(cardId) {
+  const synth = window.speechSynthesis;
+  if (!synth) { showToast('Text-to-speech not supported.'); return; }
+
+  const btn = document.querySelector(`#${cardId} .btn-tts`);
+  if (synth.speaking) {
+    synth.cancel();
+    if (btn) { btn.textContent = t('speakBtn'); btn.classList.remove('speaking'); }
+    return;
+  }
+
+  const book = CARD_DATA[cardId];
+  if (!book) return;
+  const lang = currentLang === 'bn' ? 'bn-IN' : 'en-US';
+  const text = `${book.title}. ${currentLang === 'bn' ? 'লেখক' : 'By'} ${book.author}. ${book.desc || ''}`;
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = lang;
+  utter.rate = 0.88;
+  utter.pitch = 1;
+
+  // Find best available Bengali voice: prefer bn-IN, then any bn-* voice
+  const voices = synth.getVoices();
+  const match = voices.find(v => v.lang === 'bn-IN')
+             || voices.find(v => v.lang.startsWith('bn'))
+             || voices.find(v => v.lang.startsWith(currentLang === 'bn' ? 'bn' : 'en'));
+  if (match) utter.voice = match;
+
+  utter.onstart = () => {
+    if (btn) { btn.textContent = t('stopSpeakBtn'); btn.classList.add('speaking'); }
+  };
+  utter.onend = utter.onerror = () => {
+    if (btn) { btn.textContent = t('speakBtn'); btn.classList.remove('speaking'); }
+  };
+
+  currentUtterance = utter;
+  synth.speak(utter);
+}
+
+// ---- Dedicated Bengali Sources (Gutenberg + IA Bengali collections) ----
+async function searchBengaliIA(query) {
+  // Search Internet Archive with multiple Bengali-specific strategies.
+  // IA metadata is inconsistent: books are tagged "Bengali", "Bangla",
+  // "Bengali Language" etc. — we cast a wide net across all variants.
+  const searchType_ = searchType;
+  let baseQ = '';
+  if (searchType_ === 'title')   baseQ = `title:(${query})`;
+  else if (searchType_ === 'author') baseQ = `creator:(${query})`;
+  else if (searchType_ === 'subject') baseQ = `subject:(${query})`;
+  else baseQ = query;
+
+  const FL = 'fl[]=identifier&fl[]=title&fl[]=creator&fl[]=date&fl[]=description&fl[]=subject&fl[]=isbn';
+
+  // 3 parallel IA queries covering different tagging conventions:
+  // 1) language tag variants (Bengali OR Bangla)
+  // 2) subject tag variants
+  // 3) known Bengali-heavy IA collections (digitallibraryindia, TESS, BiblioGlobal)
+  const urls = [
+    `https://archive.org/advancedsearch.php?q=${encodeURIComponent(baseQ + ' language:(Bengali OR Bangla) mediatype:texts')}&${FL}&rows=50&page=1&output=json`,
+    `https://archive.org/advancedsearch.php?q=${encodeURIComponent(baseQ + ' subject:(Bengali OR Bangla) mediatype:texts')}&${FL}&rows=30&page=1&output=json`,
+    `https://archive.org/advancedsearch.php?q=${encodeURIComponent(baseQ + ' (collection:digitallibraryindia OR collection:TESS OR collection:BiblioGlobal) mediatype:texts')}&${FL}&rows=30&page=1&output=json`,
+  ];
+
+  const results = await Promise.allSettled(urls.map(u => fetch(u).then(r => {
+    if (!r.ok) throw new Error(`IA HTTP ${r.status}`);
+    return r.json();
+  })));
+
+  const seen = new Set();
+  const books = [];
+  for (const r of results) {
+    if (r.status !== 'fulfilled') {
+      console.warn('[Bengali IA]', r.reason);
+      continue;
+    }
+    const docs = r.value?.response?.docs || [];
+    for (const doc of docs) {
+      if (!doc.identifier || seen.has(doc.identifier)) continue;
+      seen.add(doc.identifier);
+      const creator = Array.isArray(doc.creator) ? doc.creator.slice(0,2).join(', ') : (doc.creator || 'Unknown Author');
+      const rawDesc = Array.isArray(doc.description) ? doc.description[0] : (doc.description || '');
+      const subject = Array.isArray(doc.subject) ? doc.subject[0] : (doc.subject || '');
+      books.push({
+        title:       doc.title || 'Unknown Title',
+        author:      creator,
+        year:        doc.date ? String(doc.date).substring(0,4) : '',
+        desc:        rawDesc ? cleanText(rawDesc, 280) : '',
+        subject,
+        coverUrl:    `https://archive.org/services/img/${doc.identifier}`,
+        isbn:        Array.isArray(doc.isbn) ? doc.isbn[0] : (doc.isbn || ''),
+        source:      'ইন্টারনেট আর্কাইভ',
+        olKey: null, authorKey: null,
+        iaIdentifier: doc.identifier,
+        readUrl:     `https://archive.org/details/${doc.identifier}`,
+      });
+    }
+  }
+  return books;
+}
+
+async function searchGutenbergBengali(query) {
+  // Project Gutenberg Bengali texts via their search (language=bn)
+  try {
+    const url = `https://gutendex.com/books/?search=${encodeURIComponent(query)}&languages=bn`;
+    const data = await (await fetch(url)).json();
+    if (!data.results?.length) return [];
+    return data.results.map(book => ({
+      title:   book.title || 'Unknown Title',
+      author:  book.authors?.map(a => a.name).join(', ') || 'Unknown Author',
+      year:    book.copyright === false ? '' : (book.copyright ? String(book.copyright) : ''),
+      desc:    book.subjects?.slice(0,3).join(', ') || '',
+      subject: book.subjects?.[0] || '',
+      coverUrl: book.formats?.['image/jpeg'] || '',
+      isbn:    '',
+      source:  'Project Gutenberg',
+      olKey: null, authorKey: null, iaIdentifier: null,
+      readUrl: book.formats?.['text/html'] || book.formats?.['application/epub+zip'] || null,
+    }));
+  } catch { return []; }
+}
+
+// ============================================================
+// BENGALI WEB SCRAPING — CORS proxy + multi-site parsers
+// Only called when Bengali filter is active.
+// Sites: eBangla Library, Wikisource (native API), Muktoboi,
+//        Boibazar, Rokomari + user-configured Bengali site.
+// ============================================================
+
+// Remember which proxy index worked last so we skip dead ones quickly.
+let _workingProxyIdx = 0;
+
+async function searchBengaliWeb(query) {
+  const enc = encodeURIComponent;
+
+  // Ordered list of CORS proxies — tried in sequence until one works.
+  // allorigins is first (fastest when up), corsproxy.io and codetabs as fallbacks.
+  const PROXIES = [
+    url => `https://api.allorigins.win/raw?url=${enc(url)}`,
+    url => `https://corsproxy.io/?${enc(url)}`,
+    url => `https://api.codetabs.com/v1/proxy?quest=${enc(url)}`,
+    url => `https://thingproxy.freeboard.io/fetch/${url}`,
+  ];
+
+  // Race each fetch against a 7s timeout
+  function timedFetch(url, opts = {}) {
+    return Promise.race([
+      fetch(url, opts),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 7000)),
+    ]);
+  }
+
+  // Try each proxy starting from the last successful index.
+  // On success, saves that index so future calls skip broken proxies.
+  async function proxyGet(targetUrl) {
+    const total = PROXIES.length;
+    let lastErr;
+    for (let i = 0; i < total; i++) {
+      const idx = (i + _workingProxyIdx) % total;
+      try {
+        const proxyUrl = PROXIES[idx](targetUrl);
+        const r = await timedFetch(proxyUrl);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const text = await r.text();
+        // Sanity-check: proxy returned real HTML (not an error JSON blob)
+        if (text.length > 200 && !text.startsWith('{"error"')) {
+          _workingProxyIdx = idx; // cache for next call
+          return text;
+        }
+        throw new Error('Empty or error response from proxy');
+      } catch (e) {
+        lastErr = e;
+        console.warn(`[BengaliProxy ${idx}]`, e.message);
+      }
+    }
+    throw new Error(`All proxies failed: ${lastErr?.message}`);
+  }
+
+  function mkBook(title, author, year, desc, coverUrl, readUrl, source) {
+    return {
+      title:   (title  || 'Unknown Title').trim(),
+      author:  (author || 'Unknown Author').trim(),
+      year:    (year   || '').toString().substring(0, 4),
+      desc:    desc ? cleanText(String(desc), 280) : '',
+      subject: '', coverUrl: coverUrl || '', isbn: '',
+      source,  olKey: null, authorKey: null, iaIdentifier: null,
+      readUrl: readUrl || null,
+    };
+  }
+
+  // Generic WordPress / blog search-results parser —
+  // covers ebanglalibrary, muktoboi, and most Bengali WP sites
+  function parseWP(html, siteName, baseUrl) {
+    const doc   = new DOMParser().parseFromString(html, 'text/html');
+    const books = [];
+    const ARTICLE_SEL  = 'article, .post, .hentry, .book-item, .entry, .type-post';
+    const TITLE_SEL    = 'h1 a, h2 a, h3 a, .entry-title a, .post-title a, .book-title a';
+    const META_SEL     = '.entry-meta, .post-meta, .author, .book-author';
+    const DESC_SEL     = '.entry-summary, .post-excerpt, .excerpt, p';
+
+    doc.querySelectorAll(ARTICLE_SEL).forEach(art => {
+      const titleEl = art.querySelector(TITLE_SEL);
+      if (!titleEl) return;
+      const title = titleEl.textContent.trim();
+      if (!title || title.length < 2) return;
+
+      let readUrl = titleEl.getAttribute('href') || '';
+      if (readUrl && !readUrl.startsWith('http')) readUrl = baseUrl + readUrl;
+
+      const metaEl  = art.querySelector(META_SEL);
+      const author  = metaEl
+        ? metaEl.textContent.replace(/by|লেখক[:\s]*/gi, '').trim().substring(0, 80)
+        : '';
+
+      const descEl  = art.querySelector(DESC_SEL);
+      const desc    = descEl ? descEl.textContent.trim() : '';
+
+      const imgEl   = art.querySelector('img[src]');
+      let coverUrl  = imgEl ? (imgEl.getAttribute('data-src') || imgEl.src || '') : '';
+      if (coverUrl && !coverUrl.startsWith('http')) coverUrl = '';
+
+      books.push(mkBook(title, author, '', desc, coverUrl, readUrl, siteName));
+    });
+    return books;
+  }
+
+  const tasks = [
+
+    // ── 1. eBangla Library ──────────────────────────────────────
+    (async () => {
+      try {
+        const html = await proxyGet(`https://www.ebanglalibrary.com/?s=${enc(query)}`);
+        return parseWP(html, 'eBangla Library', 'https://www.ebanglalibrary.com');
+      } catch(e) { console.warn('[eBanglaLib]', e.message); return []; }
+    })(),
+
+    // ── 2. Bengali Wikipedia — books, literature articles ────────
+    (async () => {
+      try {
+        const url = `https://bn.wikipedia.org/w/api.php?action=query&list=search`
+                  + `&srsearch=${enc(query + ' বই')}&format=json&origin=*&srlimit=15&srnamespace=0`;
+        const data = await (await timedFetch(url)).json();
+        return (data.query?.search || []).map(p => mkBook(
+          p.title, '', '',
+          (p.snippet || '').replace(/<[^>]+>/g, ''),
+          '',
+          `https://bn.wikipedia.org/wiki/${enc(p.title.replace(/ /g,'_'))}`,
+          'বাংলা উইকিপিডিয়া'
+        ));
+      } catch(e) { console.warn('[Wikipedia BN]', e.message); return []; }
+    })(),
+
+    // ── 3. Bengali Wikisource — native CORS API, no proxy needed ─
+    (async () => {
+      try {
+        const url  = `https://bn.wikisource.org/w/api.php?action=query&list=search`
+                   + `&srsearch=${enc(query)}&format=json&origin=*&srlimit=20&srnamespace=0`;
+        const data = await (await timedFetch(url)).json();
+        return (data.query?.search || []).map(p => mkBook(
+          p.title, '', '',
+          (p.snippet || '').replace(/<[^>]+>/g, ''),
+          '',
+          `https://bn.wikisource.org/wiki/${enc(p.title.replace(/ /g,'_'))}`,
+          'বাংলা উইকিসোর্স'
+        ));
+      } catch(e) { console.warn('[Wikisource BN]', e.message); return []; }
+    })(),
+
+    // ── 3. Muktoboi ────────────────────────────────────────────
+    (async () => {
+      try {
+        const html = await proxyGet(`https://www.muktoboi.org/?s=${enc(query)}`);
+        return parseWP(html, 'Muktoboi', 'https://www.muktoboi.org');
+      } catch(e) { console.warn('[Muktoboi]', e.message); return []; }
+    })(),
+
+    // ── 4. Boibazar ────────────────────────────────────────────
+    (async () => {
+      try {
+        const html = await proxyGet(`https://www.boibazar.com/search?q=${enc(query)}`);
+        const doc  = new DOMParser().parseFromString(html, 'text/html');
+        const books = [];
+        const CARD_SEL  = '.product-item, .book-card, [class*="book-item"], [class*="product"]';
+        const TITLE_SEL = 'h2, h3, [class*="title"], [class*="name"]';
+        doc.querySelectorAll(CARD_SEL).forEach(el => {
+          const titleEl  = el.querySelector(TITLE_SEL);
+          const authorEl = el.querySelector('[class*="author"]');
+          const linkEl   = el.querySelector('a[href]');
+          const imgEl    = el.querySelector('img[src]');
+          const title    = titleEl?.textContent.trim() || linkEl?.textContent.trim();
+          if (!title || title.length < 2) return;
+          books.push(mkBook(
+            title,
+            authorEl?.textContent.trim() || '',
+            '', '',
+            imgEl?.src || '',
+            linkEl?.href || 'https://www.boibazar.com',
+            'Boibazar'
+          ));
+        });
+        return books;
+      } catch(e) { console.warn('[Boibazar]', e.message); return []; }
+    })(),
+
+    // ── 5. Rokomari (JSON-ish product listing) ─────────────────
+    (async () => {
+      try {
+        const html = await proxyGet(`https://www.rokomari.com/book/search?term=${enc(query)}`);
+        const doc  = new DOMParser().parseFromString(html, 'text/html');
+        const books = [];
+        doc.querySelectorAll('.product-item, .book-list-item, [class*="book"]').forEach(el => {
+          const titleEl  = el.querySelector('[class*="title"] a, h4 a, h3 a');
+          const authorEl = el.querySelector('[class*="author"], [class*="writer"]');
+          const linkEl   = el.querySelector('a[href]');
+          const imgEl    = el.querySelector('img[src]');
+          const title    = titleEl?.textContent.trim();
+          if (!title || title.length < 2) return;
+          let href = titleEl?.getAttribute('href') || linkEl?.getAttribute('href') || '';
+          if (href && !href.startsWith('http')) href = 'https://www.rokomari.com' + href;
+          books.push(mkBook(
+            title,
+            authorEl?.textContent.trim() || '',
+            '', '',
+            imgEl?.src || '',
+            href || 'https://www.rokomari.com',
+            'Rokomari'
+          ));
+        });
+        return books;
+      } catch(e) { console.warn('[Rokomari]', e.message); return []; }
+    })(),
+
+    // ── 6. Open Library — Bengali language filter (CORS-safe API) ─
+    (async () => {
+      try {
+        const url = `https://openlibrary.org/search.json?q=${enc(query)}&language=ben&limit=20&fields=title,author_name,first_publish_year,cover_i,key,description`;
+        const data = await (await timedFetch(url)).json();
+        return (data.docs || []).map(d => ({
+          title:   d.title || 'Unknown Title',
+          author:  (d.author_name || []).slice(0,2).join(', ') || 'Unknown Author',
+          year:    d.first_publish_year ? String(d.first_publish_year) : '',
+          desc:    '',
+          subject: '',
+          coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
+          isbn: '', source: 'Open Library · বাংলা',
+          olKey: d.key || null, authorKey: null, iaIdentifier: null, readUrl: null,
+        }));
+      } catch(e) { console.warn('[OL Bengali]', e.message); return []; }
+    })(),
+
+    // ── 7. Pathagar (Bengali free library) ─────────────────────
+    (async () => {
+      try {
+        const html = await proxyGet(`https://www.pathagar.com/?s=${enc(query)}`);
+        return parseWP(html, 'পাঠাগার', 'https://www.pathagar.com');
+      } catch(e) { console.warn('[Pathagar]', e.message); return []; }
+    })(),
+
+    // ── 8. User-configured Bengali site ────────────────────────
+    (async () => {
+      const saved = ls('bnSiteUrl');
+      if (!saved) return [];
+      try {
+        // Build search URL: treat {query}/{title} as the search term
+        const searchUrl = saved
+          .replace(/{query}/g,  enc(query))
+          .replace(/{title}/g,  enc(query))
+          .replace(/{author}/g, enc(query));
+        const html    = await proxyGet(searchUrl);
+        const base    = new URL(searchUrl).origin;
+        const results = parseWP(html, 'বাংলা সাইট', base);
+        if (!results.length) {
+          // If WP parser got nothing, try a generic link scan
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          doc.querySelectorAll('a[href]').forEach(a => {
+            const title = a.textContent.trim();
+            if (title.length > 3 && title.length < 120 && /[\u0980-\u09FF]/.test(title)) {
+              const href = a.href.startsWith('http') ? a.href : base + a.getAttribute('href');
+              results.push(mkBook(title, '', '', '', '', href, 'বাংলা সাইট'));
+            }
+          });
+        }
+        return results;
+      } catch(e) { console.warn('[BnSiteUrl]', e.message); return []; }
+    })(),
+  ];
+
+  const settled = await Promise.allSettled(tasks);
+  const out = [];
+  settled.forEach(r => { if (r.status === 'fulfilled') out.push(...r.value); });
+  return out;
+}
+
+function deduplicateBooks(books) {
+  const seen = new Set();
+  return books.filter(b => {
+    const key = (b.title + '|' + b.author).toLowerCase().replace(/\s+/g,'');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+// ============================================================
+// MAIN SEARCH
+// ============================================================
+async function doSearch() {
+  const q = document.getElementById('query').value.trim();
+  if (!q) { showToast(currentLang === 'bn' ? 'কী খুঁজছেন লিখুন।' : 'Please enter a search term.'); return; }
+
+  allBooks = []; currentPage = 1;
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('searchPagination').style.display = 'none';
+  setStatus('<span class="spinner"></span> ' + (currentLang === 'bn' ? 'খুঁজছি…' : 'Searching the archives…'));
+
+  try {
+    const isBengali = document.getElementById('langFilter').value === 'ben';
+    let books;
+
+    if (isBengali) {
+      // For Bengali: run ALL sources in parallel and merge — far better coverage
+      setStatus('<span class="spinner"></span> ' + (currentLang === 'bn' ? 'সব বাংলা সংগ্রহ খুঁজছি…' : 'Searching all Bengali archives in parallel…'));
+      const [gbBooks, olBooks, iaBooks, gutBooks, webBooks] = await Promise.all([
+        searchGoogleBooks(q),
+        searchOpenLibrary(q),
+        searchBengaliIA(q),
+        searchGutenbergBengali(q),
+        searchBengaliWeb(q),
+      ]);
+      // Web-scraped + IA Bengali + Gutenberg surface first — best Bengali content
+      books = deduplicateBooks([...webBooks, ...iaBooks, ...gutBooks, ...gbBooks, ...olBooks]);
+    } else {
+      // For other languages: existing sequential fallback
+      books = await searchGoogleBooks(q);
+      if (!books.length) {
+        setStatus('<span class="spinner"></span> Trying Open Library…');
+        books = await searchOpenLibrary(q);
+      }
+      if (!books.length) {
+        setStatus('<span class="spinner"></span> Searching Internet Archive…');
+        books = await searchArchiveOrg(q);
+      }
+    }
+    if (!books.length) {
+      setStatus(t('noResults'));
+      return;
+    }
+
+    // Year filter
+    const yFrom = parseInt(document.getElementById('yearFrom').value) || 0;
+    const yTo   = parseInt(document.getElementById('yearTo').value) || 9999;
+    if (yFrom || yTo < 9999) {
+      books = books.filter(b => {
+        const y = parseInt(b.year);
+        return !b.year || (y >= yFrom && y <= yTo);
+      });
+    }
+    if (!books.length) {
+      setStatus(currentLang === 'bn' ? 'বছর ফিল্টারে কোনো বই পাওয়া যায়নি।' : 'No volumes match your year filter.');
+      return;
+    }
+
+    // Sort
+    const sort = document.getElementById('sortBy').value;
+    if (sort === 'year_desc') books.sort((a,b) => (parseInt(b.year)||0)-(parseInt(a.year)||0));
+    else if (sort === 'year_asc') books.sort((a,b) => (parseInt(a.year)||0)-(parseInt(b.year)||0));
+    else if (sort === 'title') books.sort((a,b) => a.title.localeCompare(b.title));
+
+    allBooks = books;
+    renderPage();
+  } catch(err) {
+    setStatus(currentLang === 'bn' ? 'সংগ্রহশালায় পৌঁছানো যাচ্ছে না। সংযোগ পরীক্ষা করুন।' : 'The archives are unreachable. Check your connection.');
+  }
+}
+
+function renderPage() {
+  const start = (currentPage - 1) * PER_PAGE;
+  const slice = allBooks.slice(start, start + PER_PAGE);
+  const pages = Math.ceil(allBooks.length / PER_PAGE);
+
+  const countLabel = currentLang === 'bn'
+    ? `${allBooks.length}টি বই পাওয়া গেছে — পৃষ্ঠা ${currentPage} / ${pages}`
+    : `${allBooks.length} volume${allBooks.length !== 1 ? 's' : ''} found — page ${currentPage} of ${pages}`;
+  setStatus(countLabel);
+
+  const grid = document.getElementById('results');
+  grid.innerHTML = '';
+  slice.forEach((book, i) => {
+    const card = buildCard(book, i, false);
+    grid.appendChild(card);
+    if (book.olKey && !book.desc) {
+      loadOLDescription(book.olKey, card.querySelector('.card-desc'));
+    }
+    if (book.olKey && book.authorKey) {
+      const bioEl = card.querySelector('.author-bio');
+      if (bioEl) loadAuthorBio(book.authorKey, bioEl);
+    }
+  });
+
+  const pag = document.getElementById('searchPagination');
+  if (pages > 1) {
+    pag.style.display = 'flex';
+    document.getElementById('prevBtn').disabled = currentPage === 1;
+    document.getElementById('nextBtn').disabled = currentPage === pages;
+    document.getElementById('pageInfo').textContent = `${currentPage} / ${pages}`;
+  } else {
+    pag.style.display = 'none';
+  }
+}
+
+function changePage(dir) {
+  currentPage += dir;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderPage();
+}
+
+// ---- Google Books ----
+async function searchGoogleBooks(query) {
+  let gq = encodeURIComponent(query);
+  if (searchType === 'title')   gq = 'intitle:'  + encodeURIComponent(query);
+  if (searchType === 'author')  gq = 'inauthor:' + encodeURIComponent(query);
+  if (searchType === 'subject') gq = 'subject:'  + encodeURIComponent(query);
+  const lang = document.getElementById('langFilter').value;
+  let url = `https://www.googleapis.com/books/v1/volumes?q=${gq}&maxResults=40`;
+  const gbLangMap = {ben:'bn',eng:'en',hin:'hi',fre:'fr',ger:'de',spa:'es',ara:'ar',jpn:'ja'};
+  if (lang) url += `&langRestrict=${gbLangMap[lang] || lang.slice(0,2)}`;
+  try {
+    const data = await (await fetch(url)).json();
+    if (!data.items?.length) return [];
+    return data.items.map(item => {
+      const v = item.volumeInfo || {};
+      const coverUrl = v.imageLinks
+        ? (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail || '').replace('http://','https://')
+        : '';
+      const isbn = v.industryIdentifiers ? (v.industryIdentifiers[0]?.identifier || '') : '';
+      return {
+        title:   v.title || 'Unknown Title',
+        author:  (v.authors || ['Unknown Author']).slice(0,2).join(', '),
+        year:    v.publishedDate ? v.publishedDate.substring(0,4) : '',
+        desc:    v.description ? cleanText(v.description, 280) : '',
+        subject: v.categories ? v.categories[0] : '',
+        coverUrl,
+        isbn,
+        source:  'Google Books',
+        olKey:   null, authorKey: null, iaIdentifier: null,
+        readUrl: isbn ? `https://openlibrary.org/isbn/${isbn}` : null,
+      };
+    });
+  } catch { return []; }
+}
+
+// ---- Open Library ----
+async function searchOpenLibrary(query) {
+  let field = '';
+  if (searchType==='title')   field = `&title=${encodeURIComponent(query)}`;
+  else if (searchType==='author') field = `&author=${encodeURIComponent(query)}`;
+  else if (searchType==='subject') field = `&subject=${encodeURIComponent(query)}`;
+  else field = `&q=${encodeURIComponent(query)}`;
+  const lang = document.getElementById('langFilter').value;
+  let url = `https://openlibrary.org/search.json?${field}&limit=100&fields=key,title,author_name,author_key,first_publish_year,cover_i,subject,isbn`;
+  if (lang) url += `&language=${lang}`;
+  try {
+    const data = await (await fetch(url)).json();
+    if (!data.docs?.length) return [];
+    return data.docs.slice(0, 100).map(doc => {
+      const isbn = doc.isbn ? doc.isbn[0] : '';
+      return {
+        title:     doc.title || 'Unknown Title',
+        author:    doc.author_name ? doc.author_name.slice(0,2).join(', ') : 'Unknown Author',
+        year:      doc.first_publish_year ? String(doc.first_publish_year) : '',
+        desc:      null,
+        subject:   doc.subject ? doc.subject.slice(0,3).join(', ') : '',
+        coverUrl:  doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : '',
+        isbn,
+        source:    'Open Library',
+        olKey:     doc.key || null,
+        authorKey: doc.author_key ? doc.author_key[0] : null,
+        iaIdentifier: null,
+        readUrl:   doc.key ? `https://openlibrary.org${doc.key}` : null,
+      };
+    });
+  } catch { return []; }
+}
+
+// ---- Internet Archive (3rd fallback) ----
+async function searchArchiveOrg(query) {
+  const lang = document.getElementById('langFilter').value;
+  let q = '';
+  if (searchType === 'title')   q = `title:(${query})`;
+  else if (searchType === 'author') q = `creator:(${query})`;
+  else if (searchType === 'subject') q = `subject:(${query})`;
+  else q = query;
+  q += ' mediatype:texts';
+  const iaLangMap = {ben:'Bengali',eng:'English',hin:'Hindi',fre:'French',ger:'German',spa:'Spanish',ara:'Arabic',jpn:'Japanese'};
+  if (lang) q += ` language:${iaLangMap[lang] || lang}`;
+
+  const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=date&fl[]=description&fl[]=subject&fl[]=isbn&rows=40&page=1&output=json`;
+  try {
+    const data = await (await fetch(url)).json();
+    if (!data.response?.docs?.length) return [];
+    return data.response.docs.map(doc => {
+      const isbn = Array.isArray(doc.isbn) ? doc.isbn[0] : (doc.isbn || '');
+      const creator = Array.isArray(doc.creator) ? doc.creator.slice(0,2).join(', ') : (doc.creator || 'Unknown Author');
+      const rawDesc = Array.isArray(doc.description) ? doc.description[0] : (doc.description || '');
+      const subject = Array.isArray(doc.subject) ? doc.subject[0] : (doc.subject || '');
+      return {
+        title:       doc.title || 'Unknown Title',
+        author:      creator,
+        year:        doc.date ? String(doc.date).substring(0,4) : '',
+        desc:        rawDesc ? cleanText(rawDesc, 280) : '',
+        subject,
+        coverUrl:    `https://archive.org/services/img/${doc.identifier}`,
+        isbn,
+        source:      'Internet Archive',
+        olKey:       null, authorKey: null,
+        iaIdentifier: doc.identifier,
+        readUrl:     `https://archive.org/details/${doc.identifier}`,
+      };
+    });
+  } catch { return []; }
+}
+
+// ---- Lazy load OL description ----
+async function loadOLDescription(olKey, el) {
+  if (!olKey || !el) return;
+  try {
+    const data = await (await fetch(`https://openlibrary.org${olKey}.json`)).json();
+    const desc = data.description;
+    const text = typeof desc === 'string' ? desc : (desc?.value || '');
+    if (el) el.textContent = text ? cleanText(text, 280) : 'No description available in the archives.';
+    const cid = el.closest('.card')?.id;
+    if (cid && CARD_DATA[cid] && text) CARD_DATA[cid].desc = cleanText(text, 280);
+  } catch { if (el) el.textContent = 'No description available in the archives.'; }
+}
+
+// ---- Lazy load author bio ----
+async function loadAuthorBio(authorKey, el) {
+  if (!authorKey || !el) return;
+  try {
+    const data = await (await fetch(`https://openlibrary.org${authorKey}.json`)).json();
+    const bio  = data.bio;
+    const text = typeof bio === 'string' ? bio : (bio?.value || '');
+    setEl(el, text ? cleanText(text, 260) : 'No biography available.');
+  } catch { setEl(el, 'No biography available.'); }
+}
+
+// ============================================================
+// ISBN SCANNER
+// ============================================================
+function openScanner() {
+  document.getElementById('scanModal').classList.add('open');
+  setTimeout(() => document.getElementById('isbnInput').focus(), 300);
+}
+function closeScanner() {
+  document.getElementById('scanModal').classList.remove('open');
+  document.getElementById('isbnInput').value = '';
+  stopCamera();
+}
+
+let cameraActive = false;
+async function toggleCamera() {
+  if (cameraActive) { stopCamera(); return; }
+  const wrap = document.getElementById('scannerVideoWrap');
+  const vid  = document.getElementById('scannerVideo');
+  const stat = document.getElementById('scannerStatus');
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode:'environment' } });
+    vid.srcObject = cameraStream;
+    wrap.style.display = 'block';
+    cameraActive = true;
+    document.getElementById('cameraToggleBtn').textContent = '✕ Stop Camera';
+    stat.textContent = 'Point camera at barcode…';
+    if ('BarcodeDetector' in window) {
+      const bd = new BarcodeDetector({ formats: ['ean_13','ean_8','isbn'] });
+      const scan = setInterval(async () => {
+        if (!cameraActive) { clearInterval(scan); return; }
+        try {
+          const codes = await bd.detect(vid);
+          if (codes.length) {
+            clearInterval(scan);
+            document.getElementById('isbnInput').value = codes[0].rawValue;
+            stat.textContent = `Detected: ${codes[0].rawValue}`;
+            stopCamera();
+            searchByISBN();
+          }
+        } catch {}
+      }, 500);
+    } else {
+      stat.textContent = 'BarcodeDetector not supported — enter ISBN manually above.';
+    }
+  } catch { showToast('Camera access denied.'); }
+}
+function stopCamera() {
+  if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+  document.getElementById('scannerVideoWrap').style.display = 'none';
+  document.getElementById('cameraToggleBtn').textContent = '📷 Camera';
+  cameraActive = false;
+}
+
+async function searchByISBN() {
+  const isbn = document.getElementById('isbnInput').value.trim().replace(/[^0-9X]/gi,'');
+  if (!isbn) { showToast('Please enter a valid ISBN.'); return; }
+  closeScanner();
+  document.getElementById('query').value = isbn;
+  setStatus('<span class="spinner"></span> Scanning ISBN…');
+  document.getElementById('results').innerHTML = '';
+
+  try {
+    // 1. Google Books
+    const url  = `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`;
+    const data = await (await fetch(url)).json();
+    if (data.items?.length) {
+      const books = data.items.map(item => {
+        const v = item.volumeInfo || {};
+        const coverUrl = v.imageLinks
+          ? (v.imageLinks.thumbnail || '').replace('http://','https://')
+          : '';
+        return {
+          title:  v.title || 'Unknown Title',
+          author: (v.authors || ['Unknown Author']).join(', '),
+          year:   v.publishedDate ? v.publishedDate.substring(0,4) : '',
+          desc:   v.description ? cleanText(v.description, 280) : '',
+          subject: v.categories ? v.categories[0] : '',
+          coverUrl, isbn, source: 'Google Books', olKey:null, authorKey:null, iaIdentifier:null,
+          readUrl: `https://openlibrary.org/isbn/${isbn}`,
+        };
+      });
+      allBooks = books; currentPage = 1; renderPage(); return;
+    }
+
+    // 2. Open Library
+    const olRes  = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
+    const olData = await olRes.json();
+    const key    = `ISBN:${isbn}`;
+    if (olData[key]) {
+      const b = olData[key];
+      allBooks = [{
+        title:   b.title || 'Unknown',
+        author:  b.authors ? b.authors.map(a => a.name).join(', ') : 'Unknown',
+        year:    b.publish_date || '',
+        desc:    b.subjects ? b.subjects.slice(0,5).map(s => s.name||s).join(', ') : '',
+        subject: b.subjects ? (b.subjects[0]?.name || b.subjects[0] || '') : '',
+        coverUrl: b.cover ? b.cover.medium : '',
+        isbn, source: 'Open Library', olKey:null, authorKey:null, iaIdentifier:null,
+        readUrl: b.url || null,
+      }];
+      currentPage = 1; renderPage(); return;
+    }
+
+    // 3. Internet Archive fallback
+    const iaUrl = `https://archive.org/advancedsearch.php?q=isbn:${isbn}&fl[]=identifier,title,creator,date,description,subject&rows=5&output=json`;
+    const iaData = await (await fetch(iaUrl)).json();
+    if (iaData.response?.docs?.length) {
+      const doc = iaData.response.docs[0];
+      allBooks = [{
+        title:   doc.title || 'Unknown',
+        author:  Array.isArray(doc.creator) ? doc.creator.join(', ') : (doc.creator || 'Unknown'),
+        year:    doc.date ? String(doc.date).substring(0,4) : '',
+        desc:    Array.isArray(doc.description) ? doc.description[0] : (doc.description || ''),
+        subject: Array.isArray(doc.subject) ? doc.subject[0] : (doc.subject || ''),
+        coverUrl: `https://archive.org/services/img/${doc.identifier}`,
+        isbn, source: 'Internet Archive',
+        olKey: null, authorKey: null, iaIdentifier: doc.identifier,
+        readUrl: `https://archive.org/details/${doc.identifier}`,
+      }];
+      currentPage = 1; renderPage(); return;
+    }
+
+    setStatus('No volume found for this ISBN.');
+  } catch(e) {
+    setStatus('ISBN lookup failed. Check your connection.');
+  }
+}
+
+document.getElementById('scanModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeScanner(); });
+document.getElementById('isbnInput').addEventListener('keydown', e => {
+  if (e.key==='Enter') searchByISBN();
+  if (e.key==='Escape') closeScanner();
+});
+
+// ============================================================
+// AI CHAT
+// ============================================================
+function toggleAIChat(btn) {
+  const section = btn.closest('.collapsible-section');
+  const body    = section.querySelector('.collapsible-body');
+  const arrow   = btn.querySelector('.toggle-arrow');
+  const isOpen  = body.classList.toggle('open');
+  arrow.classList.toggle('open', isOpen);
+
+  if (isOpen) {
+    const msgs  = body.querySelector('.ai-messages');
+    const input = body.querySelector('.ai-chat-input');
+    const card  = btn.closest('.card');
+    const book  = CARD_DATA[card.id];
+
+    if (!msgs.children.length) {
+      const thinking = addChatMsg(msgs, 'bot thinking', 'Generating overview…');
+      const hist  = CHAT_HISTORY[card.id] = [];
+      const sysP  = buildSysPrompt(book);
+      hist.push({ role:'user', content:'Give a brief spoiler-free overview of this book and why someone might enjoy it.' });
+      callAIChat(hist, sysP, ls('geminiApiKey'), ls('groqApiKey')).then(reply => {
+        thinking.remove();
+        hist.push({ role:'assistant', content:reply });
+        addChatMsg(msgs, 'bot', reply);
+      });
+    }
+    input.focus();
+    input.onkeydown = e => { if(e.key==='Enter') { e.preventDefault(); sendAIChat(body.querySelector('.ai-chat-send')); } };
+  }
+}
+
+async function sendAIChat(sendBtn) {
+  const body  = sendBtn.closest('.collapsible-body');
+  const msgs  = body.querySelector('.ai-messages');
+  const input = body.querySelector('.ai-chat-input');
+  const card  = sendBtn.closest('.card');
+  const book  = CARD_DATA[card.id];
+  const text  = input.value.trim();
+  if (!text) return;
+
+  sendBtn.disabled = true;
+  input.value = '';
+  addChatMsg(msgs, 'user', text);
+  if (!CHAT_HISTORY[card.id]) CHAT_HISTORY[card.id] = [];
+  const hist = CHAT_HISTORY[card.id];
+  hist.push({ role:'user', content:text });
+  const thinking = addChatMsg(msgs, 'bot thinking', '…');
+  const reply = await callAIChat(hist, buildSysPrompt(book), ls('geminiApiKey'), ls('groqApiKey'));
+  thinking.remove();
+  hist.push({ role:'assistant', content:reply });
+  addChatMsg(msgs, 'bot', reply);
+  sendBtn.disabled = false;
+}
+
+function buildSysPrompt(book) {
+  const langInstr = currentLang === 'bn'
+    ? 'Always reply in Bengali (বাংলা). '
+    : '';
+  return `${langInstr}You are a knowledgeable literary assistant. The user is asking about "${book.title}" by ${book.author}${book.year?' ('+book.year+')':''}.  Be concise (2–4 sentences per reply).`;
+}
+
+function addChatMsg(container, cls, text) {
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + cls;
+  div.textContent = text;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+async function callAIChat(history, systemPrompt, geminiKey, groqKey) {
+  if (geminiKey) {
+    const pref   = ls('geminiModel');
+    const models = pref ? [pref,'gemini-2.5-flash-lite','gemini-2.5-flash'].filter((m,i,a)=>a.indexOf(m)===i) : ['gemini-2.5-flash-lite','gemini-2.5-flash'];
+    for (const model of models) {
+      try {
+        const contents = [
+          { role:'user',  parts:[{ text: systemPrompt }] },
+          { role:'model', parts:[{ text:'Understood. Ready to help.' }] },
+        ];
+        history.forEach(m => contents.push({ role: m.role==='assistant'?'model':'user', parts:[{text:m.content}] }));
+        const res  = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+          { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ contents }) });
+        const data = await res.json();
+        if (data.error) {
+          const msg = (data.error.message||'').toLowerCase();
+          if (data.error.code===429||msg.includes('quota')||msg.includes('deprecated')||msg.includes('not found')) continue;
+          break;
+        }
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return text.trim();
+      } catch {}
+    }
+  }
+  if (groqKey) {
+    try {
+      const messages = [{ role:'system', content: systemPrompt }, ...history];
+      const res  = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':`Bearer ${groqKey}`},
+        body: JSON.stringify({ model:'llama-3.3-70b-versatile', messages, max_tokens:300 })
+      });
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content;
+      if (text) return text.trim();
+    } catch {}
+  }
+  return currentLang === 'bn'
+    ? 'AI অনুপলব্ধ — ⚙ সেটিংসে Gemini বা Groq কী যোগ করুন।'
+    : 'AI is unavailable — add a Gemini or Groq key in ⚙ Settings.';
+}
+
+// ============================================================
+// COVER FALLBACK CHAIN
+// ============================================================
+function attachCoverFallback(img, book) {
+  let stage = 0;
+  const steps = [];
+
+  // Step 1: OL cover by ISBN
+  if (book.isbn && book.source !== 'Open Library') {
+    steps.push(`https://covers.openlibrary.org/b/isbn/${book.isbn}-M.jpg`);
+  }
+  // Step 2: IA cover by identifier
+  if (book.iaIdentifier) {
+    steps.push(`https://archive.org/services/img/${book.iaIdentifier}`);
+  }
+  // Step 3: IA cover by ISBN
+  if (book.isbn) {
+    steps.push(`https://archive.org/services/img/isbn_${book.isbn}`);
+  }
+
+  img.onerror = function() {
+    if (stage < steps.length) {
+      this.src = steps[stage++];
+    } else {
+      // Final placeholder
+      const isComic = /comic|superhero|marvel|dc comics/i.test(book.subject || '');
+      const isManga = /manga|anime|manhwa/i.test(book.subject || '');
+      const cls = isManga ? 'manga-placeholder' : isComic ? 'comic-placeholder' : '';
+      const icon = isManga ? '🈸' : isComic ? '🦸' : '📚';
+      const label = isManga ? 'Manga' : isComic ? 'Comics' : 'No Cover';
+      this.parentElement.innerHTML = `<div class="cover-placeholder ${cls}"><span>${icon}</span>${label}</div>`;
+    }
+  };
+}
+
+// ============================================================
+// BUILD CARD
+// ============================================================
+function buildCard(book, i, inList = false) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const cid = 'c' + Math.random().toString(36).substr(2,9);
+  card.id = cid;
+  CARD_DATA[cid] = book;
+
+  const prog   = getProgress(book);
+  const review = getReview(book);
+  const saved  = isBookSaved(book);
+
+  // Cover
+  const coverDiv = document.createElement('div');
+  coverDiv.className = 'card-cover';
+
+  // IA badge
+  if (book.source === 'Internet Archive' || book.source === 'ইন্টারনেট আর্কাইভ') {
+    const badge = document.createElement('div');
+    badge.className = 'ia-badge';
+    badge.textContent = book.source === 'ইন্টারনেট আর্কাইভ' ? 'বাং' : 'IA';
+    coverDiv.appendChild(badge);
+  }
+  if (['eBangla Library','Muktoboi','Boibazar','Rokomari','Bengali Wikisource','বাংলা উইকিসোর্স','বাংলা উইকিপিডিয়া','বাংলা সাইট','পাঠাগার','Open Library · বাংলা'].includes(book.source)) {
+    const badge = document.createElement('div');
+    badge.className = 'ia-badge';
+    badge.style.cssText = 'background:#2e6e2e;font-size:0.58rem;';
+    badge.textContent = book.source === 'বাংলা উইকিসোর্স'    ? 'উকি'  :
+                        book.source === 'বাংলা উইকিপিডিয়া'   ? 'বিকি' :
+                        book.source === 'Bengali Wikisource'   ? 'উকি'  :
+                        book.source === 'eBangla Library'      ? 'eBL'  :
+                        book.source === 'পাঠাগার'              ? 'পাঠ'  :
+                        book.source === 'Open Library · বাংলা' ? 'OL'   :
+                        book.source === 'বাংলা সাইট'           ? 'বাং'  :
+                        book.source.substring(0, 3);
+    coverDiv.appendChild(badge);
+  }
+
+  if (book.coverUrl) {
+    const img = document.createElement('img');
+    img.src = book.coverUrl;
+    img.alt = book.title;
+    img.loading = 'lazy';
+    attachCoverFallback(img, book);
+    coverDiv.appendChild(img);
+  } else {
+    // No cover at all — try IA or OL immediately
+    const img = document.createElement('img');
+    img.alt = book.title;
+    img.loading = 'lazy';
+    img.style.display = 'none'; // hidden until loaded
+    let loaded = false;
+    const fallbacks = [];
+    if (book.isbn) fallbacks.push(`https://covers.openlibrary.org/b/isbn/${book.isbn}-M.jpg`);
+    if (book.iaIdentifier) fallbacks.push(`https://archive.org/services/img/${book.iaIdentifier}`);
+    if (fallbacks.length) {
+      img.style.display = '';
+      img.src = fallbacks[0];
+      img.onerror = function() {
+        if (fallbacks.length > 1 && !loaded) {
+          loaded = true;
+          this.src = fallbacks[1];
+          this.onerror = function() {
+            const isComic = /comic/i.test(book.subject || '');
+            this.parentElement.innerHTML = `<div class="cover-placeholder ${isComic?'comic-placeholder':''}"><span>${isComic?'🦸':'📚'}</span>No Cover</div>`;
+          };
+        } else {
+          this.parentElement.innerHTML = `<div class="cover-placeholder"><span>📚</span>No Cover</div>`;
+        }
+      };
+      img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover';
+      coverDiv.appendChild(img);
+    } else {
+      const isComic = /comic|manga/i.test(book.subject || '');
+      coverDiv.innerHTML = `<div class="cover-placeholder ${isComic?'comic-placeholder':''}"><span>${isComic?'🦸':'📚'}</span>No Cover</div>`;
+    }
+  }
+
+  // Body
+  const body = document.createElement('div');
+  body.className = 'card-body';
+
+  const sourceCls = book.source === 'Internet Archive' ? ' ia' : '';
+  const yearHtml = book.year
+    ? `${escHtml(book.year)}${book.source ? ` <span class="source-badge${sourceCls}">${escHtml(book.source)}</span>` : ''}`
+    : (book.source ? `<span class="source-badge${sourceCls}">${escHtml(book.source)}</span>` : '');
+
+  body.innerHTML = `
+    <div class="card-title">${escHtml(book.title)}</div>
+    <div class="card-author">${escHtml(book.author)}</div>
+    ${yearHtml ? `<div class="card-year">${yearHtml}</div>` : ''}
+    ${book.subject ? `<div class="card-tag">${escHtml(book.subject.split(',')[0].trim())}</div>` : ''}
+    <div class="progress-bar">
+      <button class="prog-btn want${prog==='want'?' active':''}" onclick="setProgress(this,'want')">${t('progWish')}</button>
+      <button class="prog-btn reading${prog==='reading'?' active':''}" onclick="setProgress(this,'reading')">${t('progReading')}</button>
+      <button class="prog-btn done${prog==='done'?' active':''}" onclick="setProgress(this,'done')">${t('progDone')}</button>
+    </div>
+    <div class="card-desc">${escHtml(book.desc || (book.olKey ? 'Loading description…' : 'No description available.'))}</div>
+  `;
+
+  // TTS button
+  const ttsBtn = document.createElement('button');
+  ttsBtn.className = 'btn-tts';
+  ttsBtn.textContent = t('speakBtn');
+  ttsBtn.onclick = () => speakBook(cid);
+  body.appendChild(ttsBtn);
+
+  // Author bio (OL books only)
+  if (book.olKey && book.authorKey && !inList) {
+    const bioSection = document.createElement('div');
+    bioSection.className = 'collapsible-section';
+    bioSection.innerHTML = `
+      <button class="collapsible-toggle" onclick="toggleCollapsible(this)">
+        <span class="toggle-label">${t('authorBioLabel')}</span>
+        <span class="toggle-arrow">▾</span>
+      </button>
+      <div class="collapsible-body">
+        <div class="author-bio">Loading biography…</div>
+      </div>
+    `;
+    body.appendChild(bioSection);
+  }
+
+  // AI Chat
+  const aiSection = document.createElement('div');
+  aiSection.className = 'collapsible-section';
+  aiSection.innerHTML = `
+    <button class="collapsible-toggle" onclick="toggleAIChat(this)">
+      <span class="toggle-label ai-label">${t('aiLabel')}</span>
+      <span class="toggle-arrow">▾</span>
+    </button>
+    <div class="collapsible-body">
+      <div class="ai-chat-box">
+        <div class="ai-messages"></div>
+        <div class="ai-chat-input-row">
+          <input class="ai-chat-input" placeholder="${currentLang==='bn'?'এই বই সম্পর্কে জিজ্ঞেস করুন…':'Ask anything about this book…'}" />
+          <button class="ai-chat-send" onclick="sendAIChat(this)">→</button>
+        </div>
+      </div>
+    </div>
+  `;
+  body.appendChild(aiSection);
+
+  // Review
+  const reviewSection = document.createElement('div');
+  reviewSection.className = 'review-section';
+  reviewSection.innerHTML = `
+    <label class="review-label">${t('reviewLabel')}</label>
+    <textarea class="review-textarea" placeholder="${t('reviewPlaceholder')}" oninput="handleReviewInput(this)">${escHtml(review)}</textarea>
+    <div class="review-actions">
+      <button class="review-save-btn" onclick="saveReviewBtn(this)">${t('reviewSave')}</button>
+      <button class="review-dl-btn" onclick="downloadReview(this)">${t('reviewExport')}</button>
+      <span class="review-saved-flash">✓</span>
+    </div>
+  `;
+  body.appendChild(reviewSection);
+
+  // Footer
+  const footer = document.createElement('div');
+  footer.className = 'card-footer';
+  const collectBtn = document.createElement('button');
+  collectBtn.className = 'btn-collect' + (saved ? ' saved' : '');
+  collectBtn.textContent = saved ? t('collectedBtn') : t('collectBtn');
+  collectBtn.onclick = () => toggleSave(collectBtn);
+
+  const linksDiv = document.createElement('div');
+  linksDiv.className = 'footer-links';
+
+  // Amazon
+  const amazonSlug = encodeURIComponent(book.title + ' ' + book.author);
+  const amznLink = document.createElement('a');
+  amznLink.className = 'amazon-btn';
+  amznLink.href = `https://www.amazon.com/s?k=${amazonSlug}`;
+  amznLink.target = '_blank'; amznLink.rel = 'noopener';
+  amznLink.textContent = 'Amazon';
+  linksDiv.appendChild(amznLink);
+
+  // Bengali bookstores — shown when Bengali lang filter is active OR source is Bengali IA
+  const isBengaliBook = document.getElementById('langFilter').value === 'ben'
+    || book.source === 'ইন্টারনেট আর্কাইভ'
+    || book.source === 'Project Gutenberg';
+  if (isBengaliBook) {
+    const rokomariLink = document.createElement('a');
+    rokomariLink.className = 'custom-store-btn';
+    rokomariLink.style.cssText = 'background:#e8362a;font-size:0.6rem;';
+    rokomariLink.href = `https://www.rokomari.com/book/search?term=${encodeURIComponent(book.title)}`;
+    rokomariLink.target = '_blank'; rokomariLink.rel = 'noopener';
+    rokomariLink.textContent = 'Rokomari';
+    linksDiv.appendChild(rokomariLink);
+
+    const pathagarLink = document.createElement('a');
+    pathagarLink.className = 'custom-store-btn';
+    pathagarLink.style.cssText = 'background:#2e6e2e;font-size:0.6rem;';
+    pathagarLink.href = `https://www.pathagar.net/?s=${encodeURIComponent(book.title)}`;
+    pathagarLink.target = '_blank'; pathagarLink.rel = 'noopener';
+    pathagarLink.textContent = 'Pathagar';
+    linksDiv.appendChild(pathagarLink);
+  }
+
+  // Internet Archive Read Online link
+  if (book.readUrl || book.iaIdentifier) {
+    const iaLink = document.createElement('a');
+    iaLink.className = 'ia-read-btn';
+    iaLink.href = book.readUrl || `https://archive.org/details/${book.iaIdentifier}`;
+    iaLink.target = '_blank'; iaLink.rel = 'noopener';
+    iaLink.textContent = t('readOnline');
+    iaLink.title = currentLang === 'bn' ? 'ইন্টারনেট আর্কাইভে পড়ুন' : 'Read on Internet Archive';
+    linksDiv.appendChild(iaLink);
+  }
+
+  // Custom book store
+  const storeUrl = buildStoreUrl(ls('storeBaseUrl'), book);
+  if (storeUrl) {
+    const storeLink = document.createElement('a');
+    storeLink.className = 'custom-store-btn';
+    storeLink.href = storeUrl; storeLink.target = '_blank'; storeLink.rel = 'noopener';
+    storeLink.textContent = 'Store';
+    linksDiv.appendChild(storeLink);
+  }
+
+  // Comics store — hidden in Bengali mode
+  if (currentLang !== 'bn') {
+    const comicsUrl = buildStoreUrl(ls('comicsUrl'), book);
+    if (comicsUrl) {
+      const comicsLink = document.createElement('a');
+      comicsLink.className = 'custom-store-btn';
+      comicsLink.style.background = '#1c4880';
+      comicsLink.href = comicsUrl; comicsLink.target = '_blank'; comicsLink.rel = 'noopener';
+      comicsLink.textContent = 'Comics';
+      linksDiv.appendChild(comicsLink);
+    }
+  }
+
+  // Manga store — hidden in Bengali mode
+  if (currentLang !== 'bn') {
+    const mangaUrl = buildStoreUrl(ls('mangaUrl'), book);
+    if (mangaUrl) {
+      const mangaLink = document.createElement('a');
+      mangaLink.className = 'custom-store-btn';
+      mangaLink.style.background = '#6b3fa0';
+      mangaLink.href = mangaUrl; mangaLink.target = '_blank'; mangaLink.rel = 'noopener';
+      mangaLink.textContent = 'Manga';
+      linksDiv.appendChild(mangaLink);
+    }
+  }
+
+  // Bengali custom site — only shown in Bengali mode
+  if (currentLang === 'bn' || document.getElementById('langFilter').value === 'ben') {
+    const bnSiteUrl = buildStoreUrl(ls('bnSiteUrl'), book);
+    if (bnSiteUrl) {
+      const bnLink = document.createElement('a');
+      bnLink.className = 'custom-store-btn';
+      bnLink.style.cssText = 'background:#b5451b;font-size:0.62rem;letter-spacing:0.02em;';
+      bnLink.href = bnSiteUrl; bnLink.target = '_blank'; bnLink.rel = 'noopener';
+      bnLink.textContent = 'ব বাংলায় খুঁজুন';
+      linksDiv.appendChild(bnLink);
+    }
+  }
+
+  // Google search fallback
+  const gLink = document.createElement('a');
+  gLink.className = 'store-link';
+  gLink.href = `https://www.google.com/search?q=${encodeURIComponent(book.title + ' ' + book.author + (currentLang === 'bn' ? ' বই' : ' book buy'))}`;
+  gLink.target = '_blank'; gLink.rel = 'noopener';
+  gLink.textContent = currentLang === 'bn' ? 'গুগলে খুঁজুন →' : 'Find →';
+  linksDiv.appendChild(gLink);
+
+  footer.appendChild(collectBtn);
+  footer.appendChild(linksDiv);
+
+  card.appendChild(coverDiv);
+  card.appendChild(body);
+  card.appendChild(footer);
+
+  return card;
+}
+
+// ============================================================
+// COLLAPSIBLE TOGGLE
+// ============================================================
+function toggleCollapsible(btn) {
+  const body  = btn.nextElementSibling;
+  const arrow = btn.querySelector('.toggle-arrow');
+  const isOpen = body.classList.toggle('open');
+  arrow.classList.toggle('open', isOpen);
+}
+
+// ============================================================
+// REVIEW
+// ============================================================
+function handleReviewInput(ta) {
+  playClick();
+  const book = CARD_DATA[ta.closest('.card').id];
+  if (!book) return;
+  localStorage.setItem(`review:${book.title}|${book.author}`, ta.value);
+}
+function saveReviewBtn(btn) {
+  const ta   = btn.closest('.review-section').querySelector('.review-textarea');
+  const book = CARD_DATA[btn.closest('.card').id];
+  if (!book) return;
+  localStorage.setItem(`review:${book.title}|${book.author}`, ta.value);
+  const flash = btn.closest('.review-actions').querySelector('.review-saved-flash');
+  flash.style.opacity = '1';
+  setTimeout(() => flash.style.opacity = '0', 1800);
+  showToast(currentLang === 'bn' ? 'নোট সংরক্ষিত হয়েছে।' : 'Notes saved.');
+}
+function downloadReview(btn) {
+  const ta   = btn.closest('.review-section').querySelector('.review-textarea');
+  const book = CARD_DATA[btn.closest('.card').id];
+  if (!book || !ta.value.trim()) { showToast('Nothing to export yet.'); return; }
+  const content = `${book.title} — ${book.author}\n${'─'.repeat(40)}\n\n${ta.value}`;
+  const blob = new Blob([content], { type:'text/plain' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `review-${slugify(book.title)}.txt`; a.click();
+}
+
+// ============================================================
+// PROGRESS
+// ============================================================
+function setProgress(btn, status) {
+  const card  = btn.closest('.card');
+  const book  = CARD_DATA[card.id];
+  if (!book) return;
+  const key     = `prog:${book.title}|${book.author}`;
+  const current = ls(key);
+  if (current === status) localStorage.removeItem(key);
+  else localStorage.setItem(key, status);
+  card.querySelectorAll('.prog-btn').forEach(b => b.classList.remove('active'));
+  if (current !== status) btn.classList.add('active');
+  if (document.getElementById('listPanel').style.display !== 'none') {
+    updateDashboard();
+    if (currentListFilter !== 'all') renderReadingList();
+  }
+  updateListCount();
+}
+
+// ============================================================
+// COLLECT
+// ============================================================
+function toggleSave(btn) {
+  const card = btn.closest('.card');
+  const book = CARD_DATA[card.id];
+  if (!book) return;
+  let list = getList();
+  const idx = list.findIndex(x => x.title===book.title && x.author===book.author);
+  if (idx > -1) {
+    list.splice(idx, 1);
+    saveList(list);
+    btn.className = 'btn-collect';
+    btn.textContent = t('collectBtn');
+    showToast(`"${book.title}" ${currentLang==='bn'?'সংকলন থেকে সরানো হয়েছে।':'removed from collection.'}`);
+    if (document.getElementById('listPanel').style.display !== 'none') renderReadingList();
+  } else {
+    list.push(book);
+    saveList(list);
+    btn.className = 'btn-collect saved';
+    btn.textContent = t('collectedBtn');
+    showToast(`"${book.title}" ${currentLang==='bn'?'সংকলনে যোগ হয়েছে!':'added to collection!'}`);
+  }
+  updateDashboard();
+  updateListCount();
+}
+
+// ============================================================
+// READING LIST
+// ============================================================
+function updateDashboard() {
+  const list = getList();
+  document.getElementById('statTotal').textContent   = list.length;
+  document.getElementById('statDone').textContent    = list.filter(b => getProgress(b)==='done').length;
+  document.getElementById('statReading').textContent = list.filter(b => getProgress(b)==='reading').length;
+}
+function updateListCount() {
+  const n   = getList().length;
+  const el  = document.getElementById('listCount');
+  el.textContent = n;
+  el.style.display = n > 0 ? 'inline-block' : 'none';
+}
+function filterList(status, btn) {
+  currentListFilter = status;
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  renderReadingList();
+}
+function renderReadingList() {
+  const list = getList();
+  const grid = document.getElementById('listResults');
+  grid.innerHTML = '';
+  updateDashboard();
+  const filtered = currentListFilter==='all'
+    ? list
+    : list.filter(b => getProgress(b) === currentListFilter);
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">📚</div><p>${currentLang==='bn'?'এই বিভাগে কোনো বই নেই।':'No volumes in this section.'}</p></div>`;
+    return;
+  }
+  filtered.forEach((book, i) => {
+    const card = buildCard(book, i, true);
+    grid.appendChild(card);
+  });
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(tab) {
+  document.getElementById('searchPanel').style.display = tab==='search' ? 'block' : 'none';
+  document.getElementById('listPanel').style.display   = tab==='list'   ? 'block' : 'none';
+  document.getElementById('tab-search').classList.toggle('active', tab==='search');
+  document.getElementById('tab-list').classList.toggle('active', tab==='list');
+  if (tab==='list') renderReadingList();
+}
+
+function setActiveNav(id) {
+  document.querySelectorAll('.bottom-nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id)?.classList.add('active');
+}
+
+// ============================================================
+// STATUS
+// ============================================================
+function setStatus(html) { document.getElementById('status').innerHTML = html; }
+
+// ============================================================
+// EXPORT / IMPORT
+// ============================================================
+function exportJSON() {
+  const keys = Object.keys(localStorage);
+  const data = {
+    list:    getList(),
+    reviews: keys.filter(k => k.startsWith('review:')).reduce((o,k) => { o[k]=ls(k); return o; }, {}),
+    progs:   keys.filter(k => k.startsWith('prog:')).reduce((o,k)   => { o[k]=ls(k); return o; }, {})
+  };
+  const blob = new Blob([JSON.stringify(data,null,2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `bookreader-backup-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  showToast('Backup exported successfully.');
+}
+function importJSON(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.list) saveList(data.list);
+      if (data.reviews) Object.entries(data.reviews).forEach(([k,v]) => localStorage.setItem(k,v));
+      if (data.progs)   Object.entries(data.progs).forEach(([k,v])   => localStorage.setItem(k,v));
+      showToast('Archives restored successfully!');
+      updateListCount();
+      setTimeout(() => renderReadingList(), 300);
+    } catch { showToast('Import failed — invalid file.'); }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function exportCSV() {
+  const list = getList();
+  if (!list.length) { showToast('Your collection is empty.'); return; }
+  const rows = [['Title','Author','Year','Source','Progress','Review']];
+  list.forEach(b => {
+    rows.push([
+      `"${(b.title||'').replace(/"/g,'""')}"`,
+      `"${(b.author||'').replace(/"/g,'""')}"`,
+      b.year || '',
+      b.source || '',
+      getProgress(b) || '',
+      `"${(getReview(b)||'').replace(/"/g,'""')}"`,
+    ]);
+  });
+  const blob = new Blob([rows.map(r=>r.join(',')).join('\n')], { type:'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `bookreader-${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  showToast('CSV exported.');
+}
+
+function exportShareLink() {
+  const slim = getList().map(b => ({ t:b.title, a:b.author, y:b.year, s:b.source }));
+  if (!slim.length) { showToast('Your collection is empty.'); return; }
+  try {
+    const enc = btoa(unescape(encodeURIComponent(JSON.stringify(slim))));
+    const url = `${location.origin}${location.pathname}?list=${enc}`;
+    navigator.clipboard.writeText(url).then(
+      () => showToast('Share link copied to clipboard!'),
+      () => prompt('Copy this link:', url)
+    );
+  } catch { showToast('Could not generate share link.'); }
+}
+
+function exportReviewsPDF() {
+  const list = getList();
+  const reviewed = list.filter(b => getReview(b));
+  if (!reviewed.length) { showToast('No reviews to export.'); return; }
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>BOOKREADER Reviews</title>
+    <style>
+      body { font-family: Georgia, serif; max-width: 680px; margin: 0 auto; padding: 2rem; line-height: 1.7; color: #1c1408; }
+      h1 { font-family: 'Cinzel', serif; font-size: 1.6rem; border-bottom: 2px solid #c08b2a; padding-bottom: 0.5rem; margin-bottom: 2rem; }
+      .entry { margin-bottom: 2rem; page-break-inside: avoid; }
+      .book-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 0.2rem; }
+      .book-meta { font-style: italic; font-size: 0.85rem; color: #8a7d6b; margin-bottom: 0.5rem; }
+      .review { white-space: pre-wrap; font-size: 0.9rem; border-left: 3px solid #c08b2a; padding-left: 1rem; }
+      hr { border: none; border-top: 1px solid #ddd3bc; }
+    </style></head><body>
+    <h1>BOOKREADER — Librarian's Notes</h1>`);
+  reviewed.forEach(b => {
+    win.document.write(`<div class="entry">
+      <div class="book-title">${escHtml(b.title)}</div>
+      <div class="book-meta">${escHtml(b.author)}${b.year?' · '+b.year:''}</div>
+      <div class="review">${escHtml(getReview(b))}</div>
+    </div><hr />`);
+  });
+  win.document.write(`</body></html>`);
+  win.document.close();
+  setTimeout(() => win.print(), 500);
+}
+
+// ============================================================
+// STORE URL
+// ============================================================
+function buildStoreUrl(tpl, book) {
+  if (!tpl) return null;
+  const titleSlug  = slugify(book.title);
+  const authorSlug = slugify(book.author);
+  const querySlug  = slugify(book.title + ' ' + book.author);
+  if (/{(title|author|query)}/.test(tpl)) {
+    return tpl.replace(/{title}/g, titleSlug).replace(/{author}/g, authorSlug).replace(/{query}/g, querySlug);
+  }
+  if (tpl.endsWith('/')) return tpl + titleSlug;
+  const sep = tpl.includes('?') ? '&q=' : (tpl.endsWith('=') ? '' : '?q=');
+  return tpl + sep + encodeURIComponent(book.title + ' ' + book.author);
+}
+
+// ============================================================
+// TRANSLITERATION + SLUGIFY
+// ============================================================
+const BN_MAP = {'অ':'a','আ':'a','ই':'i','ঈ':'i','উ':'u','ঊ':'u','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou','ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'n','ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n','প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ল':'l','শ':'sh','ষ':'sh','স':'s','হ':'h','ড়':'r','ঢ়':'rh','য়':'y','ৎ':'t','ং':'ng','ঃ':'h','ঁ':'n','া':'a','ি':'i','ী':'i','ু':'u','ূ':'u','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou','ৃ':'ri','্':''};
+const HI_MAP = {'अ':'a','आ':'a','इ':'i','ई':'i','उ':'u','ऊ':'u','ए':'e','ऐ':'ai','ओ':'o','औ':'au','क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'n','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','ा':'a','ि':'i','ी':'i','ु':'u','ू':'u','े':'e','ै':'ai','ो':'o','ौ':'au','ृ':'ri','्':'','ं':'n','ः':'h','ँ':'n','क़':'q','ख़':'kh','ग़':'gh','ज़':'z','ड़':'r','ढ़':'rh','फ़':'f','य़':'y'};
+function transliterate(str) {
+  let out = '';
+  for (const ch of str) { out += (BN_MAP[ch] !== undefined ? BN_MAP[ch] : (HI_MAP[ch] !== undefined ? HI_MAP[ch] : ch)); }
+  return out;
+}
+function slugify(str) {
+  return transliterate(str).toLowerCase().replace(/[^\w\s-]/g,'').trim().replace(/[\s_]+/g,'-').replace(/-+/g,'-');
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function cleanText(str, max) {
+  str = String(str).replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\r?\n.*/g,'').trim();
+  return str.length > max ? str.slice(0, max-3) + '…' : str;
+}
+
+// ============================================================
+// BACK TO TOP
+// ============================================================
+window.addEventListener('scroll', () => {
+  const btn = document.getElementById('backToTop');
+  if (window.scrollY > 320) btn.classList.add('visible');
+  else btn.classList.remove('visible');
+});
+
+// ============================================================
+// INIT
+// ============================================================
+updateDashboard();
+
+// ============================================================
+// EASY SEARCH (large accessible FAB + bottom sheet)
+// ============================================================
+function openEasySearch() {
+  const overlay = document.getElementById('easySearchOverlay');
+  overlay.classList.add('open');
+  setTimeout(() => document.getElementById('easySearchInput').focus(), 320);
+}
+function closeEasySearch() {
+  document.getElementById('easySearchOverlay').classList.remove('open');
+}
+function closeEasySearchOnBackdrop(e) {
+  if (e.target === document.getElementById('easySearchOverlay')) closeEasySearch();
+}
+function runEasySearch() {
+  const val = document.getElementById('easySearchInput').value.trim();
+  if (!val) return;
+  // Mirror value into main search and run
+  document.getElementById('query').value = val;
+  closeEasySearch();
+  switchTab('search');
+  setActiveNav('bnSearch');
+  doSearch();
+  // Scroll to top so results are visible
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Keep FAB label and sheet text in sync with language
+const _origApplyLang = typeof applyLang === 'function' ? applyLang : null;
+function updateEasySearchLang() {
+  const bn = currentLang === 'bn';
+  document.getElementById('easyFabLabel').textContent   = bn ? 'বই খুঁজুন' : 'Find a Book';
+  document.getElementById('easySheetTitle').textContent = bn ? '📚 কোন বই খুঁজছেন?' : '📚 What book are you looking for?';
+  document.getElementById('easySearchInput').placeholder = bn
+    ? 'বইয়ের নাম বা লেখকের নাম লিখুন…'
+    : 'Enter book title or author name…';
+  document.getElementById('easySheetGo').textContent = bn ? 'অনুসন্ধান করুন →' : 'Search →';
+}
+// Patch into applyLang
+const _patchTarget = document.getElementById('langBtn');
+if (_patchTarget) {
+  const _origToggle = window.toggleBengali;
+  window.toggleBengali = function() { _origToggle(); updateEasySearchLang(); };
+}
+</script>
+</body>
+</html>
